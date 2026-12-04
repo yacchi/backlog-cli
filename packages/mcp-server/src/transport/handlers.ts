@@ -1066,9 +1066,9 @@ You have access to backlog tools which execute the Backlog CLI — a command-lin
 - For read-only analysis combining multiple API calls, use \`backlog_query_script\`
 - For scripts that include write operations, use \`backlog_mutate_script\`
 
-## Patch Editing (wiki edit / issue edit)
+## Patch Editing (wiki edit / issue edit / document edit)
 
-**Prefer \`--patch\` over full \`--content\`/\`--body\` replacement** — generates only the diff, saving tokens on large documents and preventing concurrent edit loss.
+**Prefer \`--patch\` over full \`--content\`/\`--body\` replacement** — generates only the diff, saving tokens on large documents and preventing concurrent edit loss. Applies to wiki content, issue descriptions and document bodies alike; for \`document edit\` the full-replacement flags are \`--content\`/\`--content-file\`.
 
 - **\`--patch '<json>'\`**: Search-and-replace via JSON. Single: \`{"find":"old","replace":"new"}\`. Multiple: \`[{...},{...}]\`. Use \`--patch-file $file[0]\` with the files parameter for complex JSON.
 - **\`--append "text"\`**: Add text to end of content/description.
