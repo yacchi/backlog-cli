@@ -7,6 +7,7 @@ type OperationName = string
 
 const (
 	AddCommentOperation                      OperationName = "AddComment"
+	AddDocumentAttachmentOperation           OperationName = "AddDocumentAttachment"
 	AddDocumentTagsOperation                 OperationName = "AddDocumentTags"
 	AddRelatedIssueOperation                 OperationName = "AddRelatedIssue"
 	AttachFileToWikiOperation                OperationName = "AttachFileToWiki"
@@ -69,6 +70,9 @@ const (
 	RemoveLinkToSharedFileFromWikiOperation  OperationName = "RemoveLinkToSharedFileFromWiki"
 	RemoveWikiAttachmentOperation            OperationName = "RemoveWikiAttachment"
 	UpdateCommentOperation                   OperationName = "UpdateComment"
+	UpdateDocumentOperation                  OperationName = "UpdateDocument"
+	UpdateDocumentContentOperation           OperationName = "UpdateDocumentContent"
 	UpdateIssueOperation                     OperationName = "UpdateIssue"
+	UpdateProjectOperation                   OperationName = "UpdateProject"
 	UpdateWikiOperation                      OperationName = "UpdateWiki"
 )
