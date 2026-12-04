@@ -191,7 +191,7 @@ export class RelayStack extends cdk.Stack {
     return new NodejsFunction(this, `${id}RotationFunction`, {
       entry: path.join(import.meta.dirname, "rotation-handler.ts"),
       handler: "handler",
-      runtime: lambda.Runtime.NODEJS_24_X,
+      runtime: lambda.Runtime.NODEJS_26_X,
       architecture: lambda.Architecture.ARM_64,
       memorySize: 256,
       timeout: cdk.Duration.seconds(60),
@@ -200,7 +200,7 @@ export class RelayStack extends cdk.Stack {
       environment,
       bundling: {
         format: OutputFormat.ESM,
-        target: "node24",
+        target: "node26",
       },
     });
   }
@@ -593,7 +593,7 @@ export class RelayStack extends cdk.Stack {
     const distDir = path.join(lambdaEdgeDir, "dist");
 
     execSync(
-      `npx esbuild index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js`,
+      `npx esbuild index.ts --bundle --platform=node --target=node26 --outfile=dist/index.js`,
       { cwd: lambdaEdgeDir, stdio: "inherit" },
     );
 
@@ -601,7 +601,7 @@ export class RelayStack extends cdk.Stack {
       this,
       "ContentHashEdgeFunction",
       {
-        runtime: lambda.Runtime.NODEJS_20_X,
+        runtime: lambda.Runtime.NODEJS_26_X,
         handler: "index.handler",
         code: lambda.Code.fromAsset(distDir),
         description: "Calculate content hash for POST/PUT requests (OAC)",
@@ -863,6 +863,9 @@ export class RelayStack extends cdk.Stack {
     const distribution = this.distribution;
 
     new cr.AwsCustomResource(this, "DeployCacheInvalidation", {
+      // CloudFront.createInvalidation は Lambda ランタイム同梱の SDK で足りるため、
+      // デプロイ時の最新 SDK インストール（遅延・外部依存）を行わない。
+      installLatestAwsSdk: false,
       onCreate: {
         service: "CloudFront",
         action: "createInvalidation",

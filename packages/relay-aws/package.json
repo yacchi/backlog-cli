@@ -44,8 +44,8 @@
     "zod": "^4.3.4"
   },
   "peerDependencies": {
-    "aws-cdk-lib": "^2.170.0",
-    "constructs": "^10.4.0"
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1"
   },
   "devDependencies": {
     "@aws-sdk/client-secrets-manager": "^3.0.0",
@@ -54,9 +54,9 @@
     "@types/node": "^22.15.29",
     "@types/semver": "^7.5.0",
     "@yacchi/backlog-relay-core": "workspace:*",
-    "aws-cdk": "^2.170.0",
-    "aws-cdk-lib": "^2.170.0",
-    "constructs": "^10.4.0",
+    "aws-cdk": "^2.1149.0",
+    "aws-cdk-lib": "^2.278.0",
+    "constructs": "^10.8.1",
     "tsup": "^8.5.1",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3",
