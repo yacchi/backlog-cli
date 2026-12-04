@@ -386,7 +386,7 @@ display:
 | `--space` | スペースのホスト名からプロファイルを選ぶ（例: `myspace.backlog.jp`） |
 | `-p, --project` | プロジェクトキー |
 | `-o, --output` | 出力形式（`table` / `json`） |
-| `--json[=fields]` | JSON で出力。`--json=issueKey,summary` のようにフィールドを指定でき、省略すると全フィールド |
+| `--json [fields]` | JSON で出力。`--json issueKey,summary` のようにフィールドを指定でき、省略すると全フィールド |
 | `--jq` | jq 式で JSON 出力を絞り込む |
 | `-f, --format` | Go テンプレートで出力を整形 |
 | `-y, --yes` | 確認プロンプトを省略 |
@@ -394,12 +394,12 @@ display:
 | `--debug` | デバッグログを有効化 |
 
 ```bash
-backlog issue list --json=issueKey,summary
+backlog issue list --json issueKey,summary
 backlog issue list --json --jq '.[] | select(.priority.name == "高") | .issueKey'
 backlog issue view PROJ-123 --format '{{.status.name}}'
 ```
 
-フィールドの指定は `=` でつなぎます（`--json issueKey,summary` と空白で区切ると無視されます）。
+フィールドは `--json=issueKey,summary` とも書けます。`--json` の後ろに小文字の英数字の位置引数（例: `repo view --json backend`）を書くとフィールド指定と解釈されるので、位置引数は `--json` より前に書いてください。
 `--format` のテンプレートには JSON 出力と同じキー名（`issueKey`、`status.name` など）を使います。
 
 ## 設定
