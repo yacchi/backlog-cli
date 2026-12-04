@@ -1,24 +1,24 @@
 {
   "_meta": {
-    "generatedAt": "2026-09-02T14:04:26.990720+00:00",
-    "totalEndpoints": 152
+    "generatedAt": "2026-12-04T14:55:56.055008+00:00",
+    "totalEndpoints": 155
   },
   "endpoints": {
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-space/": {
-      "etag": "W/\"cb98d2bdb016c1930bb28c0edc1dae63\"",
-      "crawledAt": "2026-09-02T14:03:32.815311+00:00",
+      "etag": "W/\"e879cc15c7f15b0779fbfbaf8695bfeb\"",
+      "crawledAt": "2026-12-04T14:55:02.903303+00:00",
       "title": "スペース情報の取得",
       "method": "GET",
       "path": "/space",
-      "description": "スペースの情報を取得します。",
+      "description": "スペースの情報を取得します。 \n ownerId が示すユーザーの詳細は ユーザー情報の取得 から取得できます。",
       "pathParams": [],
       "queryParams": [],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-issue/": {
-      "etag": "W/\"2583f18af3fa24d9f90e95c7b2ea527c\"",
-      "crawledAt": "2026-09-02T14:03:57.972033+00:00",
+      "etag": "W/\"bca9257c61ed5f4c367f1a3e7de55c51\"",
+      "crawledAt": "2026-12-04T14:55:27.024348+00:00",
       "title": "課題情報の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}",
@@ -37,8 +37,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-issue/": {
-      "etag": "W/\"09886f9ad73bb686dbf93e0e3e96cc85\"",
-      "crawledAt": "2026-09-02T14:03:57.616632+00:00",
+      "etag": "W/\"715a7ff6acef2dcb3bdfd11aade33ac4\"",
+      "crawledAt": "2026-12-04T14:55:26.688511+00:00",
       "title": "課題の追加",
       "method": "POST",
       "path": "/issues",
@@ -162,8 +162,8 @@
       "responseStatus": 201
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-issue-list/": {
-      "etag": "W/\"3d37b1d435cc7a92eff7434e18c50d36\"",
-      "crawledAt": "2026-09-02T14:03:56.903162+00:00",
+      "etag": "W/\"268390197689acf4ef7efd3245423392\"",
+      "crawledAt": "2026-12-04T14:55:26.006514+00:00",
       "title": "課題一覧の取得",
       "method": "GET",
       "path": "/issues",
@@ -385,8 +385,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-recent-updates/": {
-      "etag": "W/\"8d122c31c5298022daa20a5a96ea0e51\"",
-      "crawledAt": "2026-09-02T14:03:33.179964+00:00",
+      "etag": "W/\"b132f2d9373ce3fed9173d32649e67fe\"",
+      "crawledAt": "2026-12-04T14:55:03.251759+00:00",
       "title": "最近の更新の取得",
       "method": "GET",
       "path": "/space/activities",
@@ -398,7 +398,7 @@
           "type": "integer",
           "required": false,
           "array": true,
-          "description": "type(1-49)"
+          "description": "type(1-51)"
         },
         {
           "name": "minId",
@@ -433,19 +433,19 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-activity/": {
-      "etag": "W/\"7d094e5992b70b73369e7bff2dc227db\"",
-      "crawledAt": "2026-09-02T14:03:33.537746+00:00",
+      "etag": "W/\"0d4a0a5445f0323cc2de728b553695ec\"",
+      "crawledAt": "2026-12-04T14:55:03.603982+00:00",
       "title": "アクティビティの取得",
       "method": "GET",
       "path": "/activities/{activityId}",
-      "description": "アクティビティの詳細を返します。",
+      "description": "アクティビティの詳細情報を取得します。 \nアクティビティのIDは 最近の更新の取得 や プロジェクトの最近の活動の取得 から取得できます。",
       "pathParams": [
         {
           "name": "activityId",
-          "type": "string",
+          "type": "integer",
           "required": true,
           "array": false,
-          "description": ""
+          "description": "アクティビティのID"
         }
       ],
       "queryParams": [],
@@ -453,56 +453,64 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-space-logo/": {
-      "etag": "W/\"2be508bddf4a5dc6f1179b81a65c2102\"",
-      "crawledAt": "2026-09-02T14:03:33.891741+00:00",
+      "etag": "W/\"2048120f90d438de2fe109b78912586d\"",
+      "crawledAt": "2026-12-04T14:55:03.944032+00:00",
       "title": "スペースアイコン画像の取得",
       "method": "GET",
       "path": "/space/image",
-      "description": "スペースのアイコン画像を取得します。",
+      "description": "スペースのアイコン画像を取得します。 \nレスポンスはバイナリデータで返されます。",
       "pathParams": [],
       "queryParams": [],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-space-notification/": {
-      "etag": "W/\"142e01c9cbaacfd4135f45c89ea10c93\"",
-      "crawledAt": "2026-09-02T14:03:34.255216+00:00",
+      "etag": "W/\"3114813ae1c77283f5e4cd3fce68cd1e\"",
+      "crawledAt": "2026-12-04T14:55:04.289840+00:00",
       "title": "スペースのお知らせの取得",
       "method": "GET",
       "path": "/space/notification",
-      "description": "スペースのお知らせの情報を取得します。",
+      "description": "スペースのお知らせの情報を取得します。 \nお知らせが設定されていない場合、 content は空文字列、 updated は null が返されます。",
       "pathParams": [],
       "queryParams": [],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-space-notification/": {
-      "etag": "W/\"a023ff0edbd0a20998be1839f6c3f043\"",
-      "crawledAt": "2026-09-02T14:03:34.608538+00:00",
+      "etag": "W/\"d2d38d4ef89cb9af87cf2d8583b83a60\"",
+      "crawledAt": "2026-12-04T14:55:04.642591+00:00",
       "title": "スペースのお知らせの更新",
       "method": "PUT",
       "path": "/space/notification",
-      "description": "スペースのお知らせの情報を更新します。",
+      "description": "スペースのお知らせの情報を更新します。 \n更新した内容は スペースのお知らせの取得 で確認できます。",
       "pathParams": [],
       "queryParams": [],
-      "bodyParams": [],
+      "bodyParams": [
+        {
+          "name": "content",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "description": "スペースのお知らせの内容"
+        }
+      ],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-space-disk-usage/": {
-      "etag": "W/\"dfdefa9c7e283bf41471e8c3747b801d\"",
-      "crawledAt": "2026-09-02T14:03:34.966138+00:00",
+      "etag": "W/\"633e41523d5cab722802859e263e8f65\"",
+      "crawledAt": "2026-12-04T14:55:04.992679+00:00",
       "title": "スペースの容量使用状況の取得",
       "method": "GET",
       "path": "/space/diskUsage",
-      "description": "スペースの容量使用状況の情報を取得します。",
+      "description": "スペースの容量使用状況を取得します。 \nプロジェクトごとの容量使用状況は details で確認できます。",
       "pathParams": [],
       "queryParams": [],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/post-attachment-file/": {
-      "etag": "W/\"b131d776e80267f7941778728dac9134\"",
-      "crawledAt": "2026-09-02T14:03:35.321568+00:00",
+      "etag": "W/\"bc61434f1f5fb61315648ad0d7d80643\"",
+      "crawledAt": "2026-12-04T14:55:05.333663+00:00",
       "title": "添付ファイルの送信",
       "method": "POST",
       "path": "/space/attachment",
@@ -521,8 +529,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-user-list/": {
-      "etag": "W/\"6752947523d1d4e4fbbe44ec817954c5\"",
-      "crawledAt": "2026-09-02T14:03:35.695248+00:00",
+      "etag": "W/\"15a8b07c1ca24dedc47fbc8019a0aa8c\"",
+      "crawledAt": "2026-12-04T14:55:05.675416+00:00",
       "title": "ユーザー一覧の取得",
       "method": "GET",
       "path": "/users",
@@ -533,8 +541,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-user/": {
-      "etag": "W/\"58363effaf9988aa7eac61f8856da790\"",
-      "crawledAt": "2026-09-02T14:03:36.054549+00:00",
+      "etag": "W/\"4fb06d035f0c196a02ca52ec7eec00f2\"",
+      "crawledAt": "2026-12-04T14:55:06.032633+00:00",
       "title": "ユーザー情報の取得",
       "method": "GET",
       "path": "/users/{userId}",
@@ -553,8 +561,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-own-user/": {
-      "etag": "W/\"375578862eb17356fe3ff82cf46e7175\"",
-      "crawledAt": "2026-09-02T14:03:36.414926+00:00",
+      "etag": "W/\"89fae5d2f4aeae034e315708e1a07030\"",
+      "crawledAt": "2026-12-04T14:55:06.388350+00:00",
       "title": "認証ユーザー情報の取得",
       "method": "GET",
       "path": "/users/myself",
@@ -565,8 +573,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-user-icon/": {
-      "etag": "W/\"32c02ca93b7b42b21661b54503d0c37a\"",
-      "crawledAt": "2026-09-02T14:03:36.772333+00:00",
+      "etag": "W/\"5fe7bc1818edd69a87645c4cc6f7c9db\"",
+      "crawledAt": "2026-12-04T14:55:06.732706+00:00",
       "title": "ユーザーアイコンの取得",
       "method": "GET",
       "path": "/users/{userId}/icon",
@@ -585,8 +593,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-user-recent-updates/": {
-      "etag": "W/\"cb2f3455f62551778b52b9121bef80b5\"",
-      "crawledAt": "2026-09-02T14:03:37.127000+00:00",
+      "etag": "W/\"816d5bdfcf5e574adddf726377bdb4aa\"",
+      "crawledAt": "2026-12-04T14:55:07.073797+00:00",
       "title": "ユーザーの最近の活動の取得",
       "method": "GET",
       "path": "/users/{userId}/activities",
@@ -606,7 +614,7 @@
           "type": "integer",
           "required": false,
           "array": true,
-          "description": "type(1-17)"
+          "description": "type(1-51)"
         },
         {
           "name": "minId",
@@ -641,8 +649,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-received-star-list/": {
-      "etag": "W/\"af555d4c2ce86c316ac57b23f6ce7ea1\"",
-      "crawledAt": "2026-09-02T14:03:37.492417+00:00",
+      "etag": "W/\"3d85c68d503b9005bb9807a81a6f8a91\"",
+      "crawledAt": "2026-12-04T14:55:07.416260+00:00",
       "title": "ユーザーの受け取ったスター一覧の取得",
       "method": "GET",
       "path": "/users/{userId}/stars",
@@ -690,8 +698,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-user-received-stars/": {
-      "etag": "W/\"41afd440eaa17b1d4096a88d18cabc53\"",
-      "crawledAt": "2026-09-02T14:03:37.852553+00:00",
+      "etag": "W/\"7f00ff6e608f70e655c30f112752e3aa\"",
+      "crawledAt": "2026-12-04T14:55:07.751844+00:00",
       "title": "ユーザーの受け取ったスターの数の取得",
       "method": "GET",
       "path": "/users/{userId}/stars/count",
@@ -725,8 +733,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-recently-viewed-issues/": {
-      "etag": "W/\"608100ec574434f6bebf9d2bb9a94ae8\"",
-      "crawledAt": "2026-09-02T14:03:38.204305+00:00",
+      "etag": "W/\"32686b9d646b20d13f95f488a2dcb61d\"",
+      "crawledAt": "2026-12-04T14:55:08.091898+00:00",
       "title": "自分が最近見た課題一覧の取得",
       "method": "GET",
       "path": "/users/myself/recentlyViewedIssues",
@@ -759,8 +767,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-recently-viewed-issue/": {
-      "etag": "W/\"c13879a6e9dbfe31ccf1098b8c57993b\"",
-      "crawledAt": "2026-09-02T14:03:38.567335+00:00",
+      "etag": "W/\"031484e0d8355780755d1fe5307a0972\"",
+      "crawledAt": "2026-12-04T14:55:08.431420+00:00",
       "title": "自分が最近見た課題の追加",
       "method": "POST",
       "path": "/users/myself/recentlyViewedIssues",
@@ -779,8 +787,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-recently-viewed-projects/": {
-      "etag": "W/\"86ff2a57b2248a5c69d562a084a6c0ca\"",
-      "crawledAt": "2026-09-02T14:03:38.921255+00:00",
+      "etag": "W/\"b3d1b9ba1e2deba1bd96edc9ceaaff01\"",
+      "crawledAt": "2026-12-04T14:55:08.770433+00:00",
       "title": "自分が最近見たプロジェクト一覧の取得",
       "method": "GET",
       "path": "/users/myself/recentlyViewedProjects",
@@ -813,8 +821,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-recently-viewed-wikis/": {
-      "etag": "W/\"a34c5c33ac880a04035d6605dc91164b\"",
-      "crawledAt": "2026-09-02T14:03:39.279018+00:00",
+      "etag": "W/\"9b2d023b3cc99620e4b64bdb54c8c421\"",
+      "crawledAt": "2026-12-04T14:55:09.128165+00:00",
       "title": "自分が最近見たWiki一覧の取得",
       "method": "GET",
       "path": "/users/myself/recentlyViewedWikis",
@@ -847,8 +855,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-recently-viewed-wiki/": {
-      "etag": "W/\"bfaf56634e2acd4d36fd67bfaf9cf43e\"",
-      "crawledAt": "2026-09-02T14:03:39.640284+00:00",
+      "etag": "W/\"0abb44a2876616cac25475cadba96ebf\"",
+      "crawledAt": "2026-12-04T14:55:09.475152+00:00",
       "title": "自分が最近見たWikiの追加",
       "method": "POST",
       "path": "/users/myself/recentlyViewedWikis",
@@ -867,8 +875,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-status-list-of-project/": {
-      "etag": "W/\"f415cfa29aef52b35c47bd0906da23ed\"",
-      "crawledAt": "2026-09-02T14:03:40.006410+00:00",
+      "etag": "W/\"304fb1bf0dff86a37e33084e1d22340f\"",
+      "crawledAt": "2026-12-04T14:55:09.815981+00:00",
       "title": "プロジェクトの状態一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/statuses",
@@ -887,8 +895,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-priority-list/": {
-      "etag": "W/\"f9a01d3f468d568ed2b9e42edf72d373\"",
-      "crawledAt": "2026-09-02T14:03:40.366970+00:00",
+      "etag": "W/\"c8fc480977f5d8349579f88dc3e962cf\"",
+      "crawledAt": "2026-12-04T14:55:10.165170+00:00",
       "title": "優先度一覧の取得",
       "method": "GET",
       "path": "/priorities",
@@ -899,8 +907,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-resolution-list/": {
-      "etag": "W/\"9960050bf02ce4404517fde289b34f53\"",
-      "crawledAt": "2026-09-02T14:03:40.731989+00:00",
+      "etag": "W/\"98198eaa020a9d4c056e86d05d5f63b9\"",
+      "crawledAt": "2026-12-04T14:55:10.510440+00:00",
       "title": "完了理由一覧の取得",
       "method": "GET",
       "path": "/resolutions",
@@ -911,8 +919,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project-list/": {
-      "etag": "W/\"52f657f310d990c2d5e71512366b244d\"",
-      "crawledAt": "2026-09-02T14:03:41.085204+00:00",
+      "etag": "W/\"9ac39d068ecd568f7c3a68ca2410b85f\"",
+      "crawledAt": "2026-12-04T14:55:10.852332+00:00",
       "title": "プロジェクト一覧の取得",
       "method": "GET",
       "path": "/projects",
@@ -938,8 +946,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-project/": {
-      "etag": "W/\"ae14b4bd886b0ed957a5b5cce3083bb4\"",
-      "crawledAt": "2026-09-02T14:03:41.450144+00:00",
+      "etag": "W/\"288a6ba23ec87827c25fea019e8e15df\"",
+      "crawledAt": "2026-12-04T14:55:11.196678+00:00",
       "title": "プロジェクトの追加",
       "method": "POST",
       "path": "/projects",
@@ -1063,8 +1071,8 @@
       "responseStatus": 201
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project/": {
-      "etag": "W/\"7d5f71f73c3db1f193d48a5617cd1c10\"",
-      "crawledAt": "2026-09-02T14:03:41.799655+00:00",
+      "etag": "W/\"baac4c0e3ea0fd69a301b4fa1b4127c4\"",
+      "crawledAt": "2026-12-04T14:55:11.548020+00:00",
       "title": "プロジェクト情報の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}",
@@ -1083,8 +1091,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-project/": {
-      "etag": "W/\"affab75472dd4ec77974ce1c8d849380\"",
-      "crawledAt": "2026-09-02T14:03:42.159685+00:00",
+      "etag": "W/\"df691046b79ce0e2493ccf1ae9440471\"",
+      "crawledAt": "2026-12-04T14:55:11.889411+00:00",
       "title": "プロジェクト情報の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}",
@@ -1223,8 +1231,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-project/": {
-      "etag": "W/\"6d9331f027408a2b3b8084a75e4a2e69\"",
-      "crawledAt": "2026-09-02T14:03:42.512686+00:00",
+      "etag": "W/\"72b6e80ec304925240f3bfe51f2e1fb6\"",
+      "crawledAt": "2026-12-04T14:55:12.234740+00:00",
       "title": "プロジェクトの削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}",
@@ -1243,8 +1251,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project-icon/": {
-      "etag": "W/\"1a1122eaec4be508ba3335cf5e7fa8c6\"",
-      "crawledAt": "2026-09-02T14:03:42.878469+00:00",
+      "etag": "W/\"4fa91d72461c4f819708bc733bf52e4b\"",
+      "crawledAt": "2026-12-04T14:55:12.585117+00:00",
       "title": "プロジェクトアイコンの取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/image",
@@ -1263,8 +1271,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project-recent-updates/": {
-      "etag": "W/\"5049232b62d7e85bcffd2c83f4970785\"",
-      "crawledAt": "2026-09-02T14:03:43.241250+00:00",
+      "etag": "W/\"cb7fb8fbbc05876bda8f8be02499f0b3\"",
+      "crawledAt": "2026-12-04T14:55:12.930297+00:00",
       "title": "プロジェクトの最近の活動の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/activities",
@@ -1284,7 +1292,7 @@
           "type": "integer",
           "required": false,
           "array": true,
-          "description": "type(1-49)"
+          "description": "type(1-51)"
         },
         {
           "name": "minId",
@@ -1319,8 +1327,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-project-user/": {
-      "etag": "W/\"49ec8ec6454d780e6c78b5b42f8c4988\"",
-      "crawledAt": "2026-09-02T14:03:43.595583+00:00",
+      "etag": "W/\"7a0392324c3bf6357ab671a85b70dfac\"",
+      "crawledAt": "2026-12-04T14:55:13.272018+00:00",
       "title": "プロジェクトユーザーの追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/users",
@@ -1347,8 +1355,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project-user-list/": {
-      "etag": "W/\"34c0e01587cc6f3e01dd5365301cdfe0\"",
-      "crawledAt": "2026-09-02T14:03:43.957604+00:00",
+      "etag": "W/\"04334200efea47164eedb21cad743f8f\"",
+      "crawledAt": "2026-12-04T14:55:13.620041+00:00",
       "title": "プロジェクトユーザー一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/users",
@@ -1375,8 +1383,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-project-user/": {
-      "etag": "W/\"23c2ad216ba54853b2d75884075bbcf1\"",
-      "crawledAt": "2026-09-02T14:03:44.323521+00:00",
+      "etag": "W/\"ae0bce9168bcef55e64c1496fa0ec6aa\"",
+      "crawledAt": "2026-12-04T14:55:13.961191+00:00",
       "title": "プロジェクトユーザーの削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/users",
@@ -1403,8 +1411,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-project-administrator/": {
-      "etag": "W/\"196c4a66d7a8dabd309a903cba21051b\"",
-      "crawledAt": "2026-09-02T14:03:44.678323+00:00",
+      "etag": "W/\"5770d0120149953a54b0a10a822b626a\"",
+      "crawledAt": "2026-12-04T14:55:14.300776+00:00",
       "title": "プロジェクト管理者の追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/administrators",
@@ -1431,8 +1439,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-project-administrators/": {
-      "etag": "W/\"0f9245fde49736c842d09b5f24b19f83\"",
-      "crawledAt": "2026-09-02T14:03:45.034711+00:00",
+      "etag": "W/\"4d9c93acaee6cecb859d06ddfded75ec\"",
+      "crawledAt": "2026-12-04T14:55:14.642002+00:00",
       "title": "プロジェクト管理者一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/administrators",
@@ -1451,8 +1459,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-project-administrator/": {
-      "etag": "W/\"5d0575b30a353ba8c6e61e4e8558bbd4\"",
-      "crawledAt": "2026-09-02T14:03:45.399752+00:00",
+      "etag": "W/\"e642eaa5bbc868288c065a1f9e168eec\"",
+      "crawledAt": "2026-12-04T14:55:14.985077+00:00",
       "title": "プロジェクト管理者の削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/administrators",
@@ -1479,8 +1487,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-status/": {
-      "etag": "W/\"27e8ddce1c51c2e6c82bf7b0dc863013\"",
-      "crawledAt": "2026-09-02T14:03:45.750888+00:00",
+      "etag": "W/\"4890503c5c1580b9f60ec25a54b46d56\"",
+      "crawledAt": "2026-12-04T14:55:15.322703+00:00",
       "title": "状態の追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/statuses",
@@ -1514,8 +1522,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-status/": {
-      "etag": "W/\"50554ff45caa27a38843f66a045bd2e2\"",
-      "crawledAt": "2026-09-02T14:03:46.110363+00:00",
+      "etag": "W/\"55cb92d60b0b3260f697106c80f6b566\"",
+      "crawledAt": "2026-12-04T14:55:15.670773+00:00",
       "title": "状態情報の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/statuses/{id}",
@@ -1556,8 +1564,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-status/": {
-      "etag": "W/\"5f05ce66744870e7a402ccdceead097c\"",
-      "crawledAt": "2026-09-02T14:03:46.478209+00:00",
+      "etag": "W/\"a9b30055630dadf184a8656423c136a7\"",
+      "crawledAt": "2026-12-04T14:55:16.022212+00:00",
       "title": "状態の削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/statuses/{id}",
@@ -1591,8 +1599,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-order-of-status/": {
-      "etag": "W/\"5f80c349d1d20f2af04170a2f2a7d9a6\"",
-      "crawledAt": "2026-09-02T14:03:46.835258+00:00",
+      "etag": "W/\"e046d925f1327c28a12839723de4c944\"",
+      "crawledAt": "2026-12-04T14:55:16.371297+00:00",
       "title": "状態の並び替え",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/statuses/updateDisplayOrder",
@@ -1619,8 +1627,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-issue-type-list/": {
-      "etag": "W/\"1012905ac835ade0be4dd7d47c942057\"",
-      "crawledAt": "2026-09-02T14:03:47.195880+00:00",
+      "etag": "W/\"f691dc31609358e393f95a94ad2d2a21\"",
+      "crawledAt": "2026-12-04T14:55:16.722429+00:00",
       "title": "種別一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/issueTypes",
@@ -1639,8 +1647,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-issue-type/": {
-      "etag": "W/\"d55ceb539e39dea9916f88b5fd39e99e\"",
-      "crawledAt": "2026-09-02T14:03:47.556723+00:00",
+      "etag": "W/\"883dab3d5ab5172e490fa0b73b326f0f\"",
+      "crawledAt": "2026-12-04T14:55:17.063469+00:00",
       "title": "種別の追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/issueTypes",
@@ -1688,8 +1696,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-issue-type/": {
-      "etag": "W/\"bead8be6e292c8e9571f298e621d5e0c\"",
-      "crawledAt": "2026-09-02T14:03:47.926913+00:00",
+      "etag": "W/\"4887076da1067eae88650687bd62e699\"",
+      "crawledAt": "2026-12-04T14:55:17.402959+00:00",
       "title": "種別情報の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/issueTypes/{id}",
@@ -1744,8 +1752,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-issue-type/": {
-      "etag": "W/\"79b06286d806830fa25aeb481553fe42\"",
-      "crawledAt": "2026-09-02T14:03:48.292164+00:00",
+      "etag": "W/\"a696b1c96b8423c8736b3f3384d6fd7d\"",
+      "crawledAt": "2026-12-04T14:55:17.743522+00:00",
       "title": "種別の削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/issueTypes/{id}",
@@ -1779,8 +1787,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-category-list/": {
-      "etag": "W/\"c27b736222b0c3549a39cb26b610ff0a\"",
-      "crawledAt": "2026-09-02T14:03:48.649146+00:00",
+      "etag": "W/\"f5b7e2d32800cebdef91d199e447f595\"",
+      "crawledAt": "2026-12-04T14:55:18.088337+00:00",
       "title": "カテゴリー一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/categories",
@@ -1799,8 +1807,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-category/": {
-      "etag": "W/\"b77959e682adabd6e9d6756c852d4d20\"",
-      "crawledAt": "2026-09-02T14:03:49.011190+00:00",
+      "etag": "W/\"5e1d3af8cb1a2b6bc6e2f5e7086f9b5a\"",
+      "crawledAt": "2026-12-04T14:55:18.434572+00:00",
       "title": "カテゴリーの追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/categories",
@@ -1827,8 +1835,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-category/": {
-      "etag": "W/\"9ee10fc39899291ca15c8e976ff8ba6f\"",
-      "crawledAt": "2026-09-02T14:03:49.368070+00:00",
+      "etag": "W/\"eafcc1896cba2403009b5d58545074ea\"",
+      "crawledAt": "2026-12-04T14:55:18.777477+00:00",
       "title": "カテゴリー情報の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/categories/{id}",
@@ -1862,8 +1870,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-category/": {
-      "etag": "W/\"694a7e47662f703e6c0acf58b538155b\"",
-      "crawledAt": "2026-09-02T14:03:49.724895+00:00",
+      "etag": "W/\"2f0b1868e416f5c68f05d09f0053576d\"",
+      "crawledAt": "2026-12-04T14:55:19.115741+00:00",
       "title": "カテゴリーの削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/categories/{id}",
@@ -1889,8 +1897,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-version-milestone-list/": {
-      "etag": "W/\"d50bde979ad609886dad286fd7e5fbaa\"",
-      "crawledAt": "2026-09-02T14:03:50.083124+00:00",
+      "etag": "W/\"6ce9278fbfe5483e0e628e4dfc409162\"",
+      "crawledAt": "2026-12-04T14:55:19.460317+00:00",
       "title": "バージョン(マイルストーン)一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/versions",
@@ -1909,8 +1917,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-version-milestone/": {
-      "etag": "W/\"e8262f12e92c1a800eba85efac6665d3\"",
-      "crawledAt": "2026-09-02T14:03:50.442330+00:00",
+      "etag": "W/\"7c022c1f0be97e25064a26bfba6105cd\"",
+      "crawledAt": "2026-12-04T14:55:19.807593+00:00",
       "title": "バージョン(マイルストーン)の追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/versions",
@@ -1958,8 +1966,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-version-milestone/": {
-      "etag": "W/\"41b928e930fa0c65452d96ac7b2bf56b\"",
-      "crawledAt": "2026-09-02T14:03:50.799571+00:00",
+      "etag": "W/\"5fe77361101dec4ff9ab63e4ee91a25b\"",
+      "crawledAt": "2026-12-04T14:55:20.152451+00:00",
       "title": "バージョン(マイルストーン)情報の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/versions/{id}",
@@ -2021,8 +2029,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-version/": {
-      "etag": "W/\"4d2f5f9c4b4a3c3df4ebd203e467a1bf\"",
-      "crawledAt": "2026-09-02T14:03:51.160775+00:00",
+      "etag": "W/\"bbf7e8fe337358ad6339c302fbef86af\"",
+      "crawledAt": "2026-12-04T14:55:20.491321+00:00",
       "title": "バージョン(マイルストーン)の削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/versions/{id}",
@@ -2048,8 +2056,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-custom-field-list/": {
-      "etag": "W/\"24b78ab9b3c44dcf53b5bd948df83a6d\"",
-      "crawledAt": "2026-09-02T14:03:51.524346+00:00",
+      "etag": "W/\"2845880c0406f3e7b6fbed0488a5ac3c\"",
+      "crawledAt": "2026-12-04T14:55:20.857004+00:00",
       "title": "カスタム属性一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/customFields",
@@ -2068,8 +2076,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-custom-field/": {
-      "etag": "W/\"0d21c73fc167abb88e814e38637b91a8\"",
-      "crawledAt": "2026-09-02T14:03:51.881581+00:00",
+      "etag": "W/\"45d8333278eafdcfaab19bf7d34078d5\"",
+      "crawledAt": "2026-12-04T14:55:21.199231+00:00",
       "title": "カスタム属性の追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/customFields",
@@ -2124,8 +2132,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-custom-field/": {
-      "etag": "W/\"25dc6067852f14a6fe1a3d66734cf3b5\"",
-      "crawledAt": "2026-09-02T14:03:52.237886+00:00",
+      "etag": "W/\"b0a34049eeda0b568f9410f1f14cea8f\"",
+      "crawledAt": "2026-12-04T14:55:21.541006+00:00",
       "title": "カスタム属性の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/customFields/{id}",
@@ -2180,8 +2188,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-custom-field/": {
-      "etag": "W/\"dfedc3051086e0fb6c41660cebeb5bf4\"",
-      "crawledAt": "2026-09-02T14:03:52.591765+00:00",
+      "etag": "W/\"5393e104821888e133b9438dd570790c\"",
+      "crawledAt": "2026-12-04T14:55:21.878706+00:00",
       "title": "カスタム属性の削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/customFields/{id}",
@@ -2207,8 +2215,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-list-item-for-list-type-custom-field/": {
-      "etag": "W/\"d8b9b85a418e3bfc2b89c1e7ca0e76af\"",
-      "crawledAt": "2026-09-02T14:03:52.951907+00:00",
+      "etag": "W/\"32fc77fa4c2684ee606d039fe9b98535\"",
+      "crawledAt": "2026-12-04T14:55:22.227801+00:00",
       "title": "選択リストカスタム属性のリスト項目の追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/customFields/{id}/items",
@@ -2242,8 +2250,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-list-item-for-list-type-custom-field/": {
-      "etag": "W/\"ed1b1faa704de276de928b25a6093d87\"",
-      "crawledAt": "2026-09-02T14:03:53.306918+00:00",
+      "etag": "W/\"09136f02a28a131fc3c61696ba098a20\"",
+      "crawledAt": "2026-12-04T14:55:22.567807+00:00",
       "title": "選択リストカスタム属性のリスト項目の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/customFields/{id}/items/{itemId}",
@@ -2284,8 +2292,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-list-item-for-list-type-custom-field/": {
-      "etag": "W/\"68e5d580bf65502df8c11ab8a7e5dfa1\"",
-      "crawledAt": "2026-09-02T14:03:53.665602+00:00",
+      "etag": "W/\"9ec29926a5ef8c23aeb74dfb154735c7\"",
+      "crawledAt": "2026-12-04T14:55:22.911582+00:00",
       "title": "選択リストカスタム属性のリスト項目の削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/customFields/{id}/items/{itemId}",
@@ -2318,8 +2326,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-shared-files/": {
-      "etag": "W/\"413272a75b0eadb6201a78a81b58a0f1\"",
-      "crawledAt": "2026-09-02T14:03:54.020160+00:00",
+      "etag": "W/\"3245ff7075056c8957460a94a76c1d36\"",
+      "crawledAt": "2026-12-04T14:55:23.247138+00:00",
       "title": "共有ファイル一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/files/metadata/{path}",
@@ -2367,8 +2375,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-file/": {
-      "etag": "W/\"9d9c50dd21c62cdc90e66936a47a66b0\"",
-      "crawledAt": "2026-09-02T14:03:54.388186+00:00",
+      "etag": "W/\"d1be1889aec0a37f2b4429925d26a1ba\"",
+      "crawledAt": "2026-12-04T14:55:23.587416+00:00",
       "title": "共有ファイルのダウンロード",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/files/{sharedFileId}",
@@ -2394,8 +2402,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project-disk-usage/": {
-      "etag": "W/\"f1caa698d936490e84ae365d06b36447\"",
-      "crawledAt": "2026-09-02T14:03:54.743266+00:00",
+      "etag": "W/\"e689f07b7d74125190854218e8a68942\"",
+      "crawledAt": "2026-12-04T14:55:23.927091+00:00",
       "title": "プロジェクトの容量使用状況の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/diskUsage",
@@ -2414,8 +2422,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-webhooks/": {
-      "etag": "W/\"7873b6628c0a72af4c33a5ff3ec25ae6\"",
-      "crawledAt": "2026-09-02T14:03:55.103349+00:00",
+      "etag": "W/\"d5ce88fe4cd402e70fbf1c479c1c5035\"",
+      "crawledAt": "2026-12-04T14:55:24.275063+00:00",
       "title": "Webhook一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/webhooks",
@@ -2434,8 +2442,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-webhook/": {
-      "etag": "W/\"c334977b02b592cb10637cc4ec4ba7e1\"",
-      "crawledAt": "2026-09-02T14:03:55.459412+00:00",
+      "etag": "W/\"bc18586a95b35bc6228e8e695fad25c4\"",
+      "crawledAt": "2026-12-04T14:55:24.618783+00:00",
       "title": "Webhookの追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/webhooks",
@@ -2490,8 +2498,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-webhook/": {
-      "etag": "W/\"5d4c7e2a95cbcb53f4c8e9b9ab9ac463\"",
-      "crawledAt": "2026-09-02T14:03:55.816105+00:00",
+      "etag": "W/\"6e8032bb300091445a30cbe59d48f3e0\"",
+      "crawledAt": "2026-12-04T14:55:24.968371+00:00",
       "title": "Webhookの取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/webhooks/{webhookId}",
@@ -2517,8 +2525,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-webhook/": {
-      "etag": "W/\"f1a79309ab4ca3b363008fcbf276ce1a\"",
-      "crawledAt": "2026-09-02T14:03:56.172594+00:00",
+      "etag": "W/\"0bc1e99370043da124ad702839be1c4b\"",
+      "crawledAt": "2026-12-04T14:55:25.315690+00:00",
       "title": "Webhookの更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/webhooks/{webhookId}",
@@ -2580,8 +2588,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-webhook/": {
-      "etag": "W/\"7aa291d1f9be52ff3c738880cae44dc1\"",
-      "crawledAt": "2026-09-02T14:03:56.549468+00:00",
+      "etag": "W/\"6f1d48bf72f7906092f1a78a42fea6c8\"",
+      "crawledAt": "2026-12-04T14:55:25.660956+00:00",
       "title": "Webhookの削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/webhooks/{webhookId}",
@@ -2607,8 +2615,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-issue/": {
-      "etag": "W/\"141c2108564e0fcc2fd3c0691241e21a\"",
-      "crawledAt": "2026-09-02T14:03:57.257133+00:00",
+      "etag": "W/\"e231882957c20db41e598c82de6a9834\"",
+      "crawledAt": "2026-12-04T14:55:26.344522+00:00",
       "title": "課題数の取得",
       "method": "GET",
       "path": "/issues/count",
@@ -2823,8 +2831,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-issue/": {
-      "etag": "W/\"f887aaa1ae165e75a3c5adeccb45b04f\"",
-      "crawledAt": "2026-09-02T14:03:58.329134+00:00",
+      "etag": "W/\"ddf6320aa52fa4df8b6de960a7878707\"",
+      "crawledAt": "2026-12-04T14:55:27.367236+00:00",
       "title": "課題情報の更新",
       "method": "PATCH",
       "path": "/issues/{issueIdOrKey}",
@@ -2970,8 +2978,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-issue/": {
-      "etag": "W/\"ced96d5b3fe2bfe02d22b795031b9a09\"",
-      "crawledAt": "2026-09-02T14:03:58.686736+00:00",
+      "etag": "W/\"833829dc1d0922a778509ffaceee73c7\"",
+      "crawledAt": "2026-12-04T14:55:27.710454+00:00",
       "title": "課題の削除",
       "method": "DELETE",
       "path": "/issues/{issueIdOrKey}",
@@ -2990,8 +2998,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-comment-list/": {
-      "etag": "W/\"6f4e4ec67a7bc7039aa4053939d80929\"",
-      "crawledAt": "2026-09-02T14:03:59.050300+00:00",
+      "etag": "W/\"317a0d845462055e014dfb4db2517e20\"",
+      "crawledAt": "2026-12-04T14:55:28.047016+00:00",
       "title": "課題コメントの取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/comments",
@@ -3039,8 +3047,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-comment/": {
-      "etag": "W/\"9632792006b131c9401b41911614133e\"",
-      "crawledAt": "2026-09-02T14:03:59.409537+00:00",
+      "etag": "W/\"cfc6070f9781e740f7f0a034ad1ad1d0\"",
+      "crawledAt": "2026-12-04T14:55:28.384102+00:00",
       "title": "課題コメントの追加",
       "method": "POST",
       "path": "/issues/{issueIdOrKey}/comments",
@@ -3081,8 +3089,8 @@
       "responseStatus": 201
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-comment/": {
-      "etag": "W/\"ff8b3b44c43f4322881ea78e1eaf4b36\"",
-      "crawledAt": "2026-09-02T14:03:59.765354+00:00",
+      "etag": "W/\"d95ee532690202107145749113010d44\"",
+      "crawledAt": "2026-12-04T14:55:28.731750+00:00",
       "title": "課題コメント数の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/comments/count",
@@ -3101,8 +3109,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-comment/": {
-      "etag": "W/\"6d81b0aa9d4a4720b92438d79a34c6d5\"",
-      "crawledAt": "2026-09-02T14:04:00.125137+00:00",
+      "etag": "W/\"5cc59dd425ea9bb002ddebad338889a6\"",
+      "crawledAt": "2026-12-04T14:55:29.074844+00:00",
       "title": "課題コメント情報の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/comments/{commentId}",
@@ -3128,8 +3136,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-comment/": {
-      "etag": "W/\"aeba75af69aafc401abfd981f531c7c3\"",
-      "crawledAt": "2026-09-02T14:04:00.481372+00:00",
+      "etag": "W/\"e2f453660ece3ff5935b50f71318a2c6\"",
+      "crawledAt": "2026-12-04T14:55:29.415017+00:00",
       "title": "課題コメントの削除",
       "method": "DELETE",
       "path": "/issues/{issueIdOrKey}/comments/{commentId}",
@@ -3155,8 +3163,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-comment/": {
-      "etag": "W/\"bde0d7834803b21af6f7e396657589b7\"",
-      "crawledAt": "2026-09-02T14:04:00.832376+00:00",
+      "etag": "W/\"7cdf41307dde53c24783a268cfe8c14f\"",
+      "crawledAt": "2026-12-04T14:55:29.756879+00:00",
       "title": "課題コメント情報の更新",
       "method": "PATCH",
       "path": "/issues/{issueIdOrKey}/comments/{commentId}",
@@ -3190,8 +3198,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-comment-notifications/": {
-      "etag": "W/\"632d61bd12d357f5904cb0b503a8feef\"",
-      "crawledAt": "2026-09-02T14:04:01.185599+00:00",
+      "etag": "W/\"48681e927b8ae736f14f1ddfd3ffaa18\"",
+      "crawledAt": "2026-12-04T14:55:30.089993+00:00",
       "title": "課題コメントのお知らせ一覧の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/comments/{commentId}/notifications",
@@ -3217,8 +3225,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-comment-notification/": {
-      "etag": "W/\"6ad432c4feb782f8b3b1a8b17251f993\"",
-      "crawledAt": "2026-09-02T14:04:01.539587+00:00",
+      "etag": "W/\"0cd8795efa291a59fc66f743559fb4d3\"",
+      "crawledAt": "2026-12-04T14:55:30.433750+00:00",
       "title": "課題コメントにお知らせを追加",
       "method": "POST",
       "path": "/issues/{issueIdOrKey}/comments/{commentId}/notifications",
@@ -3252,8 +3260,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-issue-attachments/": {
-      "etag": "W/\"c584431227b70e2648be27535517a798\"",
-      "crawledAt": "2026-09-02T14:04:01.902729+00:00",
+      "etag": "W/\"6f5a0288d05c1758500d84cc1d7db199\"",
+      "crawledAt": "2026-12-04T14:55:30.766823+00:00",
       "title": "課題添付ファイル一覧の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/attachments",
@@ -3272,8 +3280,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-issue-attachment/": {
-      "etag": "W/\"a913bb9d965f9af8dfdc83ac50246841\"",
-      "crawledAt": "2026-09-02T14:04:02.272922+00:00",
+      "etag": "W/\"6abb9ded4703766385fe0727d9a1e701\"",
+      "crawledAt": "2026-12-04T14:55:31.109325+00:00",
       "title": "課題添付ファイルのダウンロード",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/attachments/{attachmentId}",
@@ -3299,8 +3307,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-issue-attachment/": {
-      "etag": "W/\"b97501fddd6840e14089c20f9a0adad9\"",
-      "crawledAt": "2026-09-02T14:04:02.633936+00:00",
+      "etag": "W/\"dcbc74cac5ae45b74aa15ba5df58d05e\"",
+      "crawledAt": "2026-12-04T14:55:31.456510+00:00",
       "title": "課題添付ファイルの削除",
       "method": "DELETE",
       "path": "/issues/{issueIdOrKey}/attachments/{attachmentId}",
@@ -3326,8 +3334,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-issue-participant-list/": {
-      "etag": "W/\"b1234971ec826118c84bea39685c34e1\"",
-      "crawledAt": "2026-09-02T14:04:02.990305+00:00",
+      "etag": "W/\"6766b70d75bce0977d329544e4e41fea\"",
+      "crawledAt": "2026-12-04T14:55:31.810286+00:00",
       "title": "",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/participants",
@@ -3346,8 +3354,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-linked-shared-files/": {
-      "etag": "W/\"370bca953ce18f15f7217add74e299c2\"",
-      "crawledAt": "2026-09-02T14:04:03.348218+00:00",
+      "etag": "W/\"a8ec85542fe82e8d5efd7dc8e76c636c\"",
+      "crawledAt": "2026-12-04T14:55:32.192640+00:00",
       "title": "課題共有ファイル一覧の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/sharedFiles",
@@ -3366,8 +3374,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/link-shared-files-to-issue/": {
-      "etag": "W/\"e4738f1c0894a14ec9afe034dd4695fc\"",
-      "crawledAt": "2026-09-02T14:04:03.702481+00:00",
+      "etag": "W/\"b6eb9f0355dc70757b7a3beee5ac8934\"",
+      "crawledAt": "2026-12-04T14:55:32.535983+00:00",
       "title": "課題に共有ファイルをリンク",
       "method": "POST",
       "path": "/issues/{issueIdOrKey}/sharedFiles",
@@ -3394,8 +3402,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/remove-link-to-shared-file-from-issue/": {
-      "etag": "W/\"654538076902351aaac019db150f9828\"",
-      "crawledAt": "2026-09-02T14:04:04.062852+00:00",
+      "etag": "W/\"e72e876eec81c5315cd21cbfc7f51c47\"",
+      "crawledAt": "2026-12-04T14:55:32.870841+00:00",
       "title": "課題の共有ファイルのリンクを解除",
       "method": "DELETE",
       "path": "/issues/{issueIdOrKey}/sharedFiles/{id}",
@@ -3421,8 +3429,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-document-list/": {
-      "etag": "W/\"a60d215e6905aaeb1c64e75d28016af9\"",
-      "crawledAt": "2026-09-02T14:04:05.487901+00:00",
+      "etag": "W/\"46093a23f0b5e5a12b95e6a93fc28019\"",
+      "crawledAt": "2026-12-04T14:55:34.267934+00:00",
       "title": "ドキュメント一覧の取得",
       "method": "GET",
       "path": "/documents",
@@ -3448,7 +3456,7 @@
           "type": "string",
           "required": false,
           "array": false,
-          "description": "created updated"
+          "description": "並び替えの基準。指定が無い場合はscoreが使われます。 score title created updated"
         },
         {
           "name": "order",
@@ -3476,8 +3484,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-document/": {
-      "etag": "W/\"34abff99dea37773670094fcb94f86ca\"",
-      "crawledAt": "2026-09-02T14:04:05.846815+00:00",
+      "etag": "W/\"315478903193f48f5878a6b1ebf255c6\"",
+      "crawledAt": "2026-12-04T14:55:34.613885+00:00",
       "title": "ドキュメントの追加",
       "method": "POST",
       "path": "/documents",
@@ -3531,8 +3539,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-document/": {
-      "etag": "W/\"30b54db34d881315f979fda02ea27bae\"",
-      "crawledAt": "2026-09-02T14:04:06.207537+00:00",
+      "etag": "W/\"9438ddf48379d66824da1f3767325889\"",
+      "crawledAt": "2026-12-04T14:55:35.650047+00:00",
       "title": "ドキュメント情報の取得",
       "method": "GET",
       "path": "/documents/{documentId}",
@@ -3551,8 +3559,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-document-tree/": {
-      "etag": "W/\"e0754e4d41442f5dde62a022152f5b86\"",
-      "crawledAt": "2026-09-02T14:04:06.568023+00:00",
+      "etag": "W/\"7a1aed57fc17cc93bf3dfe5deaba3d57\"",
+      "crawledAt": "2026-12-04T14:55:36.002600+00:00",
       "title": "ドキュメントツリーの取得",
       "method": "GET",
       "path": "/documents/tree",
@@ -3571,8 +3579,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-document-attachments/": {
-      "etag": "W/\"dc743270a3c25051a0488d1af2c8360a\"",
-      "crawledAt": "2026-09-02T14:04:06.934337+00:00",
+      "etag": "W/\"9006b261f67743ec9711ba692878bd76\"",
+      "crawledAt": "2026-12-04T14:55:36.358600+00:00",
       "title": "ドキュメント添付ファイルの取得",
       "method": "GET",
       "path": "/documents/{documentId}/attachments/{attachmentId}",
@@ -3598,8 +3606,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-document/": {
-      "etag": "W/\"a1a75359871a267c61cab932029b9087\"",
-      "crawledAt": "2026-09-02T14:04:07.288923+00:00",
+      "etag": "W/\"082d5255d89fce795f2d005435b4da92\"",
+      "crawledAt": "2026-12-04T14:55:37.054278+00:00",
       "title": "ドキュメントの削除",
       "method": "DELETE",
       "path": "/documents/{documentId}",
@@ -3618,8 +3626,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-document-comment/": {
-      "etag": "W/\"c339390cf9612c78816d1f0e8ed9786b\"",
-      "crawledAt": "2026-09-02T14:04:07.662689+00:00",
+      "etag": "W/\"a689a75dc1ccbc73bf3eea7a20d25d57\"",
+      "crawledAt": "2026-12-04T14:55:37.388943+00:00",
       "title": "ドキュメントコメントの取得",
       "method": "GET",
       "path": "/documents/{documentId}/comments",
@@ -3638,8 +3646,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-document-tag/": {
-      "etag": "W/\"a01dd6d7e33bbb377217d0d72d45f55b\"",
-      "crawledAt": "2026-09-02T14:04:08.018564+00:00",
+      "etag": "W/\"d5d999f4267c67d97c9fd50a085c43dc\"",
+      "crawledAt": "2026-12-04T14:55:37.723300+00:00",
       "title": "ドキュメントタグの追加",
       "method": "POST",
       "path": "/documents/{documentId}/tags",
@@ -3666,8 +3674,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/remove-document-tag/": {
-      "etag": "W/\"b8faaff2fcfd00b23f2d3b8817810e98\"",
-      "crawledAt": "2026-09-02T14:04:08.374621+00:00",
+      "etag": "W/\"154fefe4ba07d9d51f15fb388b6df5e0\"",
+      "crawledAt": "2026-12-04T14:55:38.062459+00:00",
       "title": "ドキュメントタグの削除",
       "method": "DELETE",
       "path": "/documents/{documentId}/tags",
@@ -3694,8 +3702,8 @@
       "responseStatus": 204
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-document/": {
-      "etag": "W/\"8452f3eb90f61d62ee546feba16179d2\"",
-      "crawledAt": "2026-09-02T14:04:08.731004+00:00",
+      "etag": "W/\"711fde622b15656cb21e93adc7f2cc36\"",
+      "crawledAt": "2026-12-04T14:55:38.403103+00:00",
       "title": "ドキュメント数の取得",
       "method": "GET",
       "path": "/documents/count",
@@ -3714,8 +3722,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-wiki-page-list/": {
-      "etag": "W/\"a19b94e76a71a6b5ac3505fb153174be\"",
-      "crawledAt": "2026-09-02T14:04:09.092180+00:00",
+      "etag": "W/\"c18e9ac85da85e96b1a36b02b5665c7b\"",
+      "crawledAt": "2026-12-04T14:55:38.747609+00:00",
       "title": "Wikiページ一覧の取得",
       "method": "GET",
       "path": "/wikis",
@@ -3741,8 +3749,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-wiki-page/": {
-      "etag": "W/\"23cab2bfe8f73c79c006b4f8b5f985be\"",
-      "crawledAt": "2026-09-02T14:04:09.457566+00:00",
+      "etag": "W/\"e214872993ac17ad35cae5709d3445df\"",
+      "crawledAt": "2026-12-04T14:55:39.088815+00:00",
       "title": "Wikiページ数の取得",
       "method": "GET",
       "path": "/wikis/count",
@@ -3761,8 +3769,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-wiki-page-tag-list/": {
-      "etag": "W/\"3be814cb7aabb1f58d55116cc933b610\"",
-      "crawledAt": "2026-09-02T14:04:09.809576+00:00",
+      "etag": "W/\"d0b21dd90458d8b583928a2a66b6997e\"",
+      "crawledAt": "2026-12-04T14:55:39.429679+00:00",
       "title": "Wikiページタグ一覧の取得",
       "method": "GET",
       "path": "/wikis/tags",
@@ -3781,8 +3789,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-wiki-page/": {
-      "etag": "W/\"18b28935da12511b88c2f21dc5dcf490\"",
-      "crawledAt": "2026-09-02T14:04:10.167206+00:00",
+      "etag": "W/\"cbeef633c6a238f9f750dcf2bc7b1291\"",
+      "crawledAt": "2026-12-04T14:55:39.766199+00:00",
       "title": "Wikiページの追加",
       "method": "POST",
       "path": "/wikis",
@@ -3822,8 +3830,8 @@
       "responseStatus": 201
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-wiki-page/": {
-      "etag": "W/\"ba58763c93c033d9f0a9601858fd61ae\"",
-      "crawledAt": "2026-09-02T14:04:10.518385+00:00",
+      "etag": "W/\"092d733f0ac97b3af3aec6b632297698\"",
+      "crawledAt": "2026-12-04T14:55:40.104808+00:00",
       "title": "Wikiページ情報の取得",
       "method": "GET",
       "path": "/wikis/{wikiId}",
@@ -3842,8 +3850,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-wiki-page/": {
-      "etag": "W/\"c8f2ac72860edece0b14b3b51da6d0e5\"",
-      "crawledAt": "2026-09-02T14:04:10.885061+00:00",
+      "etag": "W/\"577d78233fa2ce448de196e2bddc3183\"",
+      "crawledAt": "2026-12-04T14:55:40.457921+00:00",
       "title": "Wikiページ情報の更新",
       "method": "PATCH",
       "path": "/wikis/{wikiId}",
@@ -3884,8 +3892,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-wiki-page/": {
-      "etag": "W/\"9b135bb5df22a2271eb01e4095fda3cb\"",
-      "crawledAt": "2026-09-02T14:04:11.238955+00:00",
+      "etag": "W/\"75de87ce1b821d368fc6e53df06ce3b8\"",
+      "crawledAt": "2026-12-04T14:55:40.813182+00:00",
       "title": "Wikiページの削除",
       "method": "DELETE",
       "path": "/wikis/{wikiId}",
@@ -3912,8 +3920,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-wiki-attachments/": {
-      "etag": "W/\"89c0896b0c02ee2233595ad7ca5a94bf\"",
-      "crawledAt": "2026-09-02T14:04:11.601664+00:00",
+      "etag": "W/\"4cf9ed6a7e457bedbdd1940ee59d7110\"",
+      "crawledAt": "2026-12-04T14:55:41.156960+00:00",
       "title": "Wiki添付ファイル一覧の取得",
       "method": "GET",
       "path": "/wikis/{wikiId}/attachments",
@@ -3932,8 +3940,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/attach-file-to-wiki/": {
-      "etag": "W/\"d65bae58146f1efdfe44eb424f20239f\"",
-      "crawledAt": "2026-09-02T14:04:11.953930+00:00",
+      "etag": "W/\"83a58842b809f37c65a9285347f4f109\"",
+      "crawledAt": "2026-12-04T14:55:41.502879+00:00",
       "title": "Wiki添付ファイルの追加",
       "method": "POST",
       "path": "/wikis/{wikiId}/attachments",
@@ -3960,8 +3968,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-wiki-page-attachment/": {
-      "etag": "W/\"11b60343162d19d1155bb90a54015cc3\"",
-      "crawledAt": "2026-09-02T14:04:12.304867+00:00",
+      "etag": "W/\"dfbd921c163c9c20492ecc2db900eaae\"",
+      "crawledAt": "2026-12-04T14:55:41.845295+00:00",
       "title": "Wiki添付ファイルのダウンロード",
       "method": "GET",
       "path": "/wikis/{wikiId}/attachments/{attachmentId}",
@@ -3987,8 +3995,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/remove-wiki-attachment/": {
-      "etag": "W/\"68b5e2432fed86d8d48015f86e523bbc\"",
-      "crawledAt": "2026-09-02T14:04:12.664142+00:00",
+      "etag": "W/\"aba9b0aa6b054aeeb37062b04c33d98e\"",
+      "crawledAt": "2026-12-04T14:55:42.188806+00:00",
       "title": "Wiki添付ファイルの削除",
       "method": "DELETE",
       "path": "/wikis/{wikiId}/attachments/{attachmentId}",
@@ -4014,8 +4022,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-shared-files-on-wiki/": {
-      "etag": "W/\"94a9b09394b1f9381e8efe9484d8b4c8\"",
-      "crawledAt": "2026-09-02T14:04:13.030741+00:00",
+      "etag": "W/\"783985fbf3f100eb7ee0f0e49ad17c08\"",
+      "crawledAt": "2026-12-04T14:55:42.530762+00:00",
       "title": "Wiki共有ファイル一覧の取得",
       "method": "GET",
       "path": "/wikis/{wikiId}/sharedFiles",
@@ -4034,8 +4042,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/link-shared-files-to-wiki/": {
-      "etag": "W/\"1cf66505adc1dad19f13ba45ea38cb27\"",
-      "crawledAt": "2026-09-02T14:04:13.380015+00:00",
+      "etag": "W/\"8df81645499da78642edb8ac667abf6d\"",
+      "crawledAt": "2026-12-04T14:55:42.873748+00:00",
       "title": "Wikiに共有ファイルをリンク",
       "method": "POST",
       "path": "/wikis/{wikiId}/sharedFiles",
@@ -4062,8 +4070,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/remove-link-to-shared-file-from-wiki/": {
-      "etag": "W/\"6bb817d0f61b47ebd1d6ad5da24fe843\"",
-      "crawledAt": "2026-09-02T14:04:13.732478+00:00",
+      "etag": "W/\"6218a2c53793336e9b5eb9ac318fc2cc\"",
+      "crawledAt": "2026-12-04T14:55:43.212410+00:00",
       "title": "Wikiの共有ファイルのリンクを解除",
       "method": "DELETE",
       "path": "/wikis/{wikiId}/sharedFiles/{id}",
@@ -4089,8 +4097,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-wiki-page-history/": {
-      "etag": "W/\"75bc2da82c8d2f395762476b9ff88eec\"",
-      "crawledAt": "2026-09-02T14:04:14.086917+00:00",
+      "etag": "W/\"dbf0de2ec35b1e808b94bb525bfb96e0\"",
+      "crawledAt": "2026-12-04T14:55:43.559677+00:00",
       "title": "Wikiページ更新履歴一覧の取得",
       "method": "GET",
       "path": "/wikis/{wikiId}/history",
@@ -4138,8 +4146,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-wiki-page-star/": {
-      "etag": "W/\"d96291629bf41b24f0c4c99e11c9414e\"",
-      "crawledAt": "2026-09-02T14:04:14.441793+00:00",
+      "etag": "W/\"fa5d1e24137e6565495ff83a212f2922\"",
+      "crawledAt": "2026-12-04T14:55:43.919321+00:00",
       "title": "Wikiページのスター一覧の取得",
       "method": "GET",
       "path": "/wikis/{wikiId}/stars",
@@ -4158,8 +4166,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-star/": {
-      "etag": "W/\"9a0e097b279b25eca95d173d58468809\"",
-      "crawledAt": "2026-09-02T14:04:14.807329+00:00",
+      "etag": "W/\"c8f9ccdfda3a07e24d3992987e0bff6d\"",
+      "crawledAt": "2026-12-04T14:55:44.282223+00:00",
       "title": "スターの追加",
       "method": "POST",
       "path": "/stars",
@@ -4206,8 +4214,8 @@
       "responseStatus": 204
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/remove-star/": {
-      "etag": "W/\"868528288bafd41fe34125ca441aec98\"",
-      "crawledAt": "2026-09-02T14:04:15.167857+00:00",
+      "etag": "W/\"d784542d780167a2e2e396458c01c92c\"",
+      "crawledAt": "2026-12-04T14:55:44.623625+00:00",
       "title": "スターの削除",
       "method": "DELETE",
       "path": "/stars/{starId}",
@@ -4226,12 +4234,12 @@
       "responseStatus": 204
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-notification/": {
-      "etag": "W/\"a5845a500e3b2a2b6796eaf67ebffb70\"",
-      "crawledAt": "2026-09-02T14:04:15.529688+00:00",
+      "etag": "W/\"cdf8e5993a7b05f37ab9e5340ec5f719\"",
+      "crawledAt": "2026-12-04T14:55:44.967307+00:00",
       "title": "お知らせ一覧の取得",
       "method": "GET",
       "path": "/notifications",
-      "description": "自分の受け取ったお知らせの一覧を取得します。",
+      "description": "自分が受け取ったお知らせの一覧を取得します。 \n参加しているプロジェクトのお知らせが対象です。",
       "pathParams": [],
       "queryParams": [
         {
@@ -4239,47 +4247,47 @@
           "type": "integer",
           "required": false,
           "array": false,
-          "description": "最小ID"
+          "description": "取得するお知らせのIDの最小値"
         },
         {
           "name": "maxId",
           "type": "integer",
           "required": false,
           "array": false,
-          "description": "最大ID"
+          "description": "取得するお知らせのIDの最大値"
         },
         {
           "name": "count",
           "type": "integer",
           "required": false,
           "array": false,
-          "description": "取得上限(1-100) 指定が無い場合は20"
+          "description": "お知らせの件数の上限。1〜100の範囲で指定してください。指定が無い場合は20が使われます。"
         },
         {
           "name": "order",
           "type": "string",
           "required": false,
           "array": false,
-          "description": "”asc”または”desc” 指定が無い場合は”desc”"
+          "description": "お知らせ一覧の並び順。指定が無い場合はdescが使われます。 asc: 昇順 desc: 降順"
         },
         {
           "name": "senderId",
           "type": "integer",
           "required": false,
           "array": false,
-          "description": "送信者ID"
+          "description": "お知らせの送信者のユーザーのID。 ユーザーのIDは ユーザー一覧の取得 から取得できます。"
         }
       ],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-notification/": {
-      "etag": "W/\"620b65b1b19b3ff22be4f65f4440d704\"",
-      "crawledAt": "2026-09-02T14:04:15.889663+00:00",
+      "etag": "W/\"484a8a4f7f3be2cb21c799dd54122e4b\"",
+      "crawledAt": "2026-12-04T14:55:45.313624+00:00",
       "title": "お知らせ数の取得",
       "method": "GET",
       "path": "/notifications/count",
-      "description": "自分の受け取ったお知らせの数を取得します。",
+      "description": "自分が受け取ったお知らせの数を取得します。 \nお知らせの既読状態には、お知らせ一覧で確認したか（ alreadyRead ）と、お知らせの対象を開いて確認したか（ resourceAlreadyRead ）の2種類があります。",
       "pathParams": [],
       "queryParams": [
         {
@@ -4287,38 +4295,38 @@
           "type": "boolean",
           "required": false,
           "array": false,
-          "description": ""
+          "description": "お知らせ一覧で確認したかどうかの条件。 お知らせ数のリセット を実行すると既読になります。 true: 既読のお知らせ false: 未読のお知らせ"
         },
         {
           "name": "resourceAlreadyRead",
           "type": "boolean",
           "required": false,
           "array": false,
-          "description": ""
+          "description": "お知らせの対象を開いて確認したかどうかの条件。 お知らせの既読化 を実行すると確認済みになります。このパラメーターを指定した場合は、参加しているプロジェクトのお知らせのみが対象になります。 true: 対象を確認済みのお知らせ false: 対象を未確認のお知らせ"
         }
       ],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/reset-unread-notification-count/": {
-      "etag": "W/\"79ccdb9154965d4915d5093eef84da04\"",
-      "crawledAt": "2026-09-02T14:04:16.243344+00:00",
+      "etag": "W/\"9c0e935f443c46becefce66f16f53f40\"",
+      "crawledAt": "2026-12-04T14:55:45.653190+00:00",
       "title": "お知らせ数のリセット",
       "method": "POST",
       "path": "/notifications/markAsRead",
-      "description": "自分の受け取ったお知らせの未読数をリセットします。",
+      "description": "自分が受け取ったお知らせの未読数をリセットします。 \nこのAPIは未読のお知らせすべての alreadyRead を true にします。個別のお知らせの対象を確認済みにする場合は お知らせの既読化 を使用してください。 \n既読にした件数はレスポンスの count で確認できます。",
       "pathParams": [],
       "queryParams": [],
       "bodyParams": [],
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/read-notification/": {
-      "etag": "W/\"7955ad8cf94add561038254ad34dbc20\"",
-      "crawledAt": "2026-09-02T14:04:16.602128+00:00",
+      "etag": "W/\"119f3fa0e00be4e830b22905a61979bb\"",
+      "crawledAt": "2026-12-04T14:55:45.987661+00:00",
       "title": "お知らせの既読化",
       "method": "POST",
       "path": "/notifications/{id}/markAsRead",
-      "description": "お知らせを既読にします。",
+      "description": "自分が受け取ったお知らせを既読にします。 \nこのAPIは指定した1件の resourceAlreadyRead を true にします。お知らせ一覧の未読数（ alreadyRead ）をまとめてリセットする場合は お知らせ数のリセット を使用してください。 \n既読にしたいお知らせのIDは お知らせ一覧の取得 から取得できます。",
       "pathParams": [
         {
           "name": "id",
@@ -4333,8 +4341,8 @@
       "responseStatus": 204
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-git-repositories/": {
-      "etag": "W/\"2a4969e3914da786e3e66a0064d19414\"",
-      "crawledAt": "2026-09-02T14:04:16.965821+00:00",
+      "etag": "W/\"eebe16935482654d8a188ddcc7453276\"",
+      "crawledAt": "2026-12-04T14:55:46.359200+00:00",
       "title": "Gitリポジトリ一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories",
@@ -4353,8 +4361,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-git-repository/": {
-      "etag": "W/\"ad9c34c55b6ad4fff394c1cc92546246\"",
-      "crawledAt": "2026-09-02T14:04:17.319555+00:00",
+      "etag": "W/\"ac6f9575434fceb75f833539040f2700\"",
+      "crawledAt": "2026-12-04T14:55:46.700275+00:00",
       "title": "Gitリポジトリの取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}",
@@ -4380,8 +4388,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-pull-request-list/": {
-      "etag": "W/\"ef451877049ddd5751feb006e6555f69\"",
-      "crawledAt": "2026-09-02T14:04:17.677314+00:00",
+      "etag": "W/\"04722d02ad4fc988d33b1588205514f5\"",
+      "crawledAt": "2026-12-04T14:55:47.044985+00:00",
       "title": "プルリクエスト一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests",
@@ -4450,8 +4458,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-number-of-pull-requests/": {
-      "etag": "W/\"90d74b49685281d2db73b61d7d93ede3\"",
-      "crawledAt": "2026-09-02T14:04:18.029319+00:00",
+      "etag": "W/\"a69756cb1fb75c8e0106aeccf4146928\"",
+      "crawledAt": "2026-12-04T14:55:47.389342+00:00",
       "title": "プルリクエスト数の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/count",
@@ -4520,8 +4528,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-pull-request/": {
-      "etag": "W/\"494b9f0e1084dc90cd965039d437419e\"",
-      "crawledAt": "2026-09-02T14:04:18.389664+00:00",
+      "etag": "W/\"0688f596ea4385f0caefac63ffba222c\"",
+      "crawledAt": "2026-12-04T14:55:47.733733+00:00",
       "title": "プルリクエストの追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests",
@@ -4604,8 +4612,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-pull-request/": {
-      "etag": "W/\"df9fcfd130b262b6149fa2d3a47a9367\"",
-      "crawledAt": "2026-09-02T14:04:18.747208+00:00",
+      "etag": "W/\"1555fced099792a8ce1fb841714a1e83\"",
+      "crawledAt": "2026-12-04T14:55:48.073225+00:00",
       "title": "プルリクエストの取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}",
@@ -4638,8 +4646,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-pull-request/": {
-      "etag": "W/\"d67ffbef22b353037802d3b1451ece6d\"",
-      "crawledAt": "2026-09-02T14:04:19.105349+00:00",
+      "etag": "W/\"c95ffd7ad8a49dd662e37f68d4f457dd\"",
+      "crawledAt": "2026-12-04T14:55:48.414935+00:00",
       "title": "プルリクエストの更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}",
@@ -4715,8 +4723,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-pull-request-comment/": {
-      "etag": "W/\"a2e27b2f9969b8831ef38b31d7d5ec04\"",
-      "crawledAt": "2026-09-02T14:04:19.467611+00:00",
+      "etag": "W/\"32ec8cba94a4e69264b5f52c86242929\"",
+      "crawledAt": "2026-12-04T14:55:48.758706+00:00",
       "title": "プルリクエストコメントの取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/comments",
@@ -4778,8 +4786,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-pull-request-comment/": {
-      "etag": "W/\"ef81924bceb368a28d0ded0191407635\"",
-      "crawledAt": "2026-09-02T14:04:19.830762+00:00",
+      "etag": "W/\"40ceca497673ed7517326d9a866ca4b3\"",
+      "crawledAt": "2026-12-04T14:55:49.104463+00:00",
       "title": "プルリクエストコメントの追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/comments",
@@ -4834,8 +4842,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-number-of-pull-request-comments/": {
-      "etag": "W/\"8537b533478d430df28ffe81528eb631\"",
-      "crawledAt": "2026-09-02T14:04:20.185187+00:00",
+      "etag": "W/\"d72fb549d53b5da013ec8e233c9eab5d\"",
+      "crawledAt": "2026-12-04T14:55:49.453490+00:00",
       "title": "プルリクエストコメント数の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/comments/count",
@@ -4868,8 +4876,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-pull-request-comment-information/": {
-      "etag": "W/\"49c5bdd16bb21238f29dbccb35a390ba\"",
-      "crawledAt": "2026-09-02T14:04:20.550471+00:00",
+      "etag": "W/\"7b536f50fb56021da3d196a6ed089e43\"",
+      "crawledAt": "2026-12-04T14:55:49.866323+00:00",
       "title": "プルリクエストコメント情報の更新",
       "method": "PATCH",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/comments/{commentId}",
@@ -4917,8 +4925,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-pull-request-attachment/": {
-      "etag": "W/\"86bc03632ab9827887683a9c1c884962\"",
-      "crawledAt": "2026-09-02T14:04:20.908220+00:00",
+      "etag": "W/\"37fbac07ee3e8a8c3ca739cf70e26faa\"",
+      "crawledAt": "2026-12-04T14:55:50.217050+00:00",
       "title": "プルリクエスト添付ファイル一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/attachments",
@@ -4951,8 +4959,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/download-pull-request-attachment/": {
-      "etag": "W/\"54d55bb5aa25aeb67674ff6c6d4f9664\"",
-      "crawledAt": "2026-09-02T14:04:21.265352+00:00",
+      "etag": "W/\"84cae74a757ded2ee8b2ef940d708993\"",
+      "crawledAt": "2026-12-04T14:55:50.556924+00:00",
       "title": "プルリクエスト添付ファイルのダウンロード",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/attachments/{attachmentId}",
@@ -4992,8 +5000,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-pull-request-attachments/": {
-      "etag": "W/\"67a47d57992b3c4de7de198565e5884b\"",
-      "crawledAt": "2026-09-02T14:04:21.622511+00:00",
+      "etag": "W/\"6e675ba17e9cc3775a6d7de1fb8d10b5\"",
+      "crawledAt": "2026-12-04T14:55:50.901525+00:00",
       "title": "プルリクエスト添付ファイルの削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/git/repositories/{repoIdOrName}/pullRequests/{number}/attachments/{attachmentId}",
@@ -5033,8 +5041,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-watching-list/": {
-      "etag": "W/\"a21fbc735fb83bc7e21e502dab3b9fd7\"",
-      "crawledAt": "2026-09-02T14:04:21.980637+00:00",
+      "etag": "W/\"851fab98644322385300c246e1f57161\"",
+      "crawledAt": "2026-12-04T14:55:51.241285+00:00",
       "title": "ウォッチ一覧の取得",
       "method": "GET",
       "path": "/users/{userId}/watchings",
@@ -5096,8 +5104,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/count-watching/": {
-      "etag": "W/\"108d6a0522c867c5af0b48202d6f7b51\"",
-      "crawledAt": "2026-09-02T14:04:22.340660+00:00",
+      "etag": "W/\"a6e7bb052fa12985b94818666744b3e5\"",
+      "crawledAt": "2026-12-04T14:55:51.587910+00:00",
       "title": "ウォッチ数の取得",
       "method": "GET",
       "path": "/users/{userId}/watchings/count",
@@ -5131,8 +5139,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-watching/": {
-      "etag": "W/\"975fbecec7a22dd2ad25a2fcabdf378b\"",
-      "crawledAt": "2026-09-02T14:04:22.694648+00:00",
+      "etag": "W/\"b2d285533b267971ab15698f8bb036aa\"",
+      "crawledAt": "2026-12-04T14:55:51.929553+00:00",
       "title": "ウォッチ情報の取得",
       "method": "GET",
       "path": "/watchings/{watchingId}",
@@ -5151,8 +5159,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-watching/": {
-      "etag": "W/\"95aba512b3fe0ad00a0dbda6270c21fa\"",
-      "crawledAt": "2026-09-02T14:04:23.057581+00:00",
+      "etag": "W/\"89ada0706e7f0f46389cb4d6b3cf66f7\"",
+      "crawledAt": "2026-12-04T14:55:52.269931+00:00",
       "title": "ウォッチの追加",
       "method": "POST",
       "path": "/watchings",
@@ -5178,8 +5186,8 @@
       "responseStatus": 201
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/update-watching/": {
-      "etag": "W/\"f5932c4a02e367888d5fb572925a586c\"",
-      "crawledAt": "2026-09-02T14:04:23.411029+00:00",
+      "etag": "W/\"fe8a2acf026e18461ff7ad386c2456d2\"",
+      "crawledAt": "2026-12-04T14:55:52.611150+00:00",
       "title": "ウォッチの更新",
       "method": "PATCH",
       "path": "/watchings/{watchingId}",
@@ -5206,8 +5214,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-watching/": {
-      "etag": "W/\"a2accf2e97db18e5b70646163446de31\"",
-      "crawledAt": "2026-09-02T14:04:23.763399+00:00",
+      "etag": "W/\"f40882cd9962583d7862610f8722cb17\"",
+      "crawledAt": "2026-12-04T14:55:52.951852+00:00",
       "title": "ウォッチの削除",
       "method": "DELETE",
       "path": "/watchings/{watchingId}",
@@ -5226,8 +5234,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/mark-watching-as-read/": {
-      "etag": "W/\"27918b0d0c6ac844311c869111302c7d\"",
-      "crawledAt": "2026-09-02T14:04:24.131821+00:00",
+      "etag": "W/\"fedec71b1aed41029efb482a673a1e1c\"",
+      "crawledAt": "2026-12-04T14:55:53.291897+00:00",
       "title": "ウォッチの既読化",
       "method": "POST",
       "path": "/watchings/{watchingId}/markAsRead",
@@ -5246,8 +5254,8 @@
       "responseStatus": 204
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-licence/": {
-      "etag": "W/\"c251c7e21f6533ea66c273d0974615d4\"",
-      "crawledAt": "2026-09-02T14:04:24.492366+00:00",
+      "etag": "W/\"b1e9a7ca77b8c62bfa6434b550bd9d34\"",
+      "crawledAt": "2026-12-04T14:55:53.632000+00:00",
       "title": "ライセンス情報の取得",
       "method": "GET",
       "path": "/space/licence",
@@ -5258,8 +5266,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-teams/": {
-      "etag": "W/\"55821128d4718b64a8f2d61c7ed48e75\"",
-      "crawledAt": "2026-09-02T14:04:24.847922+00:00",
+      "etag": "W/\"893b9a31dac0417cdb9f70b5341d930e\"",
+      "crawledAt": "2026-12-04T14:55:53.971639+00:00",
       "title": "チーム一覧の取得",
       "method": "GET",
       "path": "/teams",
@@ -5292,8 +5300,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-team/": {
-      "etag": "W/\"20bdf4c42af8a20d3c5f04b799ce5b3f\"",
-      "crawledAt": "2026-09-02T14:04:25.207667+00:00",
+      "etag": "W/\"05b13d7a40ebfdcd1442be7e1edae766\"",
+      "crawledAt": "2026-12-04T14:55:54.312730+00:00",
       "title": "チーム情報の取得",
       "method": "GET",
       "path": "/teams/{teamId}",
@@ -5312,8 +5320,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-team-icon/": {
-      "etag": "W/\"46dd7eaac4d96fdb588c69c5e9a288f0\"",
-      "crawledAt": "2026-09-02T14:04:25.564806+00:00",
+      "etag": "W/\"ea2e62c60530ab771ffe9b17d19c55c6\"",
+      "crawledAt": "2026-12-04T14:55:54.669994+00:00",
       "title": "チームアイコンの取得",
       "method": "GET",
       "path": "/teams/{teamId}/icon",
@@ -5332,8 +5340,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-project-team-list/": {
-      "etag": "W/\"9094a86546d6d1cc92a55ea044e628cf\"",
-      "crawledAt": "2026-09-02T14:04:25.924035+00:00",
+      "etag": "W/\"546175c825e8daa9b11dc81f5fcd48fb\"",
+      "crawledAt": "2026-12-04T14:55:55.014905+00:00",
       "title": "プロジェクトチーム一覧の取得",
       "method": "GET",
       "path": "/projects/{projectIdOrKey}/teams",
@@ -5352,8 +5360,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-project-team/": {
-      "etag": "W/\"acc0339871adac4d9ad970e2e784c922\"",
-      "crawledAt": "2026-09-02T14:04:26.270760+00:00",
+      "etag": "W/\"7c5ef4346592d5cfe019e3c80b57394c\"",
+      "crawledAt": "2026-12-04T14:55:55.354837+00:00",
       "title": "プロジェクトチームの追加",
       "method": "POST",
       "path": "/projects/{projectIdOrKey}/teams",
@@ -5380,8 +5388,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/delete-project-team/": {
-      "etag": "W/\"3e826f171d313c9f3da4b0d9f7679c14\"",
-      "crawledAt": "2026-09-02T14:04:26.626102+00:00",
+      "etag": "W/\"70c9bf185b76caf9df91c8b193a93ae4\"",
+      "crawledAt": "2026-12-04T14:55:55.690994+00:00",
       "title": "プロジェクトチームの削除",
       "method": "DELETE",
       "path": "/projects/{projectIdOrKey}/teams",
@@ -5408,8 +5416,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-rate-limit/": {
-      "etag": "W/\"4cbf8a2ed489b22aa41c5a31dc71afc9\"",
-      "crawledAt": "2026-09-02T14:04:26.990653+00:00",
+      "etag": "W/\"8948e642fda52b451ba783700d36606c\"",
+      "crawledAt": "2026-12-04T14:55:56.054885+00:00",
       "title": "レート制限情報の取得",
       "method": "GET",
       "path": "/rateLimit",
@@ -5420,8 +5428,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/get-list-of-related-issues/": {
-      "etag": "W/\"9e4d1a2569b26dac64db11de4d4ff926\"",
-      "crawledAt": "2026-09-02T14:04:04.417651+00:00",
+      "etag": "W/\"160b17593fe1f4b499ed350b06354057\"",
+      "crawledAt": "2026-12-04T14:55:33.219405+00:00",
       "title": "関連課題一覧の取得",
       "method": "GET",
       "path": "/issues/{issueIdOrKey}/relatedIssues",
@@ -5440,8 +5448,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/add-related-issue/": {
-      "etag": "W/\"2f9491026a64d52638da41dd3d3c7240\"",
-      "crawledAt": "2026-09-02T14:04:04.779285+00:00",
+      "etag": "W/\"b01cf0bd43c30013122147183cf914cb\"",
+      "crawledAt": "2026-12-04T14:55:33.561775+00:00",
       "title": "関連課題の追加",
       "method": "POST",
       "path": "/issues/{issueIdOrKey}/relatedIssues",
@@ -5468,8 +5476,8 @@
       "responseStatus": 200
     },
     "https://developer.nulab.com/ja/docs/backlog/api/2/remove-related-issue/": {
-      "etag": "W/\"9d46e99447551499efabe0b5782c5e4d\"",
-      "crawledAt": "2026-09-02T14:04:05.132680+00:00",
+      "etag": "W/\"cc78fdf87b21772bd88286b7ab2619b5\"",
+      "crawledAt": "2026-12-04T14:55:33.925792+00:00",
       "title": "関連課題の削除",
       "method": "DELETE",
       "path": "/issues/{issueIdOrKey}/relatedIssues/{relatedIssueId}",
@@ -5492,6 +5500,97 @@
       ],
       "queryParams": [],
       "bodyParams": [],
+      "responseStatus": 200
+    },
+    "https://developer.nulab.com/ja/docs/backlog/api/2/update-document-content/": {
+      "etag": "W/\"e1441b0d50bd011647d6de45611e3d05\"",
+      "crawledAt": "2026-12-04T14:55:34.960807+00:00",
+      "title": "ドキュメント内容の更新",
+      "method": "PATCH",
+      "path": "/documents/{documentId}/content",
+      "description": "送信したMarkdownでドキュメントの内容を置き換えます。 \nドキュメント関連のAPIが返す plain は現在の内容のMarkdownです。 plain を取得して編集し、 content として送り返す使い方を想定しています。 \n送信したMarkdownが内容を失わずに変換できない場合、ドキュメントは変更されず更新は拒否されます。理由はエラーレスポンスの moreInfo を参照してください。 \nこのエンドポイントが更新するのは内容のみです。タイトルや絵文字を更新する場合は ドキュメントタイトルと絵文字の更新 を使用してください。 \nAPIを実行するユーザーは、対象のドキュメントが属するプロジェクトに参加している必要があります。 \n参加していないプロジェクトのドキュメントを指定した場合、エラーが返されます。",
+      "pathParams": [
+        {
+          "name": "documentId(必須)",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "description": "ドキュメントのID"
+        }
+      ],
+      "queryParams": [],
+      "bodyParams": [
+        {
+          "name": "content(必須)",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "description": "ドキュメントの内容。Markdown形式で記述できます。"
+        }
+      ],
+      "responseStatus": 200
+    },
+    "https://developer.nulab.com/ja/docs/backlog/api/2/update-document-title-and-emoji/": {
+      "etag": "W/\"28858dab270335c2a0a6e12ba0cd651f\"",
+      "crawledAt": "2026-12-04T14:55:35.297909+00:00",
+      "title": "ドキュメントタイトルと絵文字の更新",
+      "method": "PATCH",
+      "path": "/documents/{documentId}",
+      "description": "ドキュメントのタイトルと絵文字を更新します。 \n title と emoji のどちらかは必須です。どちらも指定しなかった場合、リクエストはエラーになります。 \nこのエンドポイントは本文を更新しません。本文を更新する場合は ドキュメント内容の更新 を使用してください。 \nAPIを実行するユーザーは、対象のドキュメントが属するプロジェクトに参加している必要があります。 \n参加していないプロジェクトのドキュメントを指定した場合、エラーが返されます。",
+      "pathParams": [
+        {
+          "name": "documentId(必須)",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "description": "ドキュメントのID"
+        }
+      ],
+      "queryParams": [],
+      "bodyParams": [
+        {
+          "name": "title",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "description": "ドキュメントのタイトル。空の値を送るとタイトルが空になります。"
+        },
+        {
+          "name": "emoji",
+          "type": "string",
+          "required": false,
+          "array": false,
+          "description": "ドキュメントタイトル横に表示される絵文字。空の値を送ると絵文字が外れます。"
+        }
+      ],
+      "responseStatus": 200
+    },
+    "https://developer.nulab.com/ja/docs/backlog/api/2/add-document-attachment/": {
+      "etag": "W/\"b29e895034c5296c7ad49750bc49f799\"",
+      "crawledAt": "2026-12-04T14:55:36.712890+00:00",
+      "title": "ドキュメント添付ファイルの追加",
+      "method": "POST",
+      "path": "/documents/{documentId}/attachments",
+      "description": "ドキュメントに添付ファイルを追加します。 \nファイルは multipart/form-data で送信します。Wikiの添付ファイルAPIとは異なり、事前にファイルを送信しておく必要はありません。このエンドポイントにファイル自体を送信してください。 \nAPIを実行するユーザーは、対象のドキュメントが属するプロジェクトに参加している必要があります。 \n参加していないプロジェクトのドキュメントを指定した場合、エラーが返されます。",
+      "pathParams": [
+        {
+          "name": "documentId(必須)",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "description": "ドキュメントのID"
+        }
+      ],
+      "queryParams": [],
+      "bodyParams": [
+        {
+          "name": "file(必須)",
+          "type": "string",
+          "required": true,
+          "array": false,
+          "description": "ドキュメントに添付するファイル"
+        }
+      ],
       "responseStatus": 200
     }
   }

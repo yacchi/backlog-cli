@@ -286,6 +286,13 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/Star'
+    RelatedIssue:
+      allOf:
+      - $ref: '#/components/schemas/Issue'
+      - type: object
+        properties:
+          type:
+            type: string
     Comment:
       type: object
       properties:
@@ -670,13 +677,14 @@ paths:
     get:
       operationId: getActivity
       summary: アクティビティの取得
-      description: アクティビティの詳細を返します。
+      description: "アクティビティの詳細情報を取得します。 \nアクティビティのIDは 最近の更新の取得 や プロジェクトの最近の活動の取得 から取得できます。"
       parameters:
       - name: activityId
         in: path
         required: true
         schema:
-          type: string
+          type: integer
+        description: アクティビティのID
       responses:
         '200':
           description: Successful response
@@ -706,7 +714,7 @@ paths:
         in: query
         schema:
           type: string
-        description: created updated
+        description: 並び替えの基準。指定が無い場合はscoreが使われます。 score title created updated
       - name: order
         in: query
         schema:
@@ -840,6 +848,67 @@ paths:
           content:
             application/json:
               schema: {}
+    patch:
+      operationId: updateDocumentTitleAndEmoji
+      summary: ドキュメントタイトルと絵文字の更新
+      description: "ドキュメントのタイトルと絵文字を更新します。 \n title と emoji のどちらかは必須です。どちらも指定しなかった場合、リクエストはエラーになります。\
+        \ \nこのエンドポイントは本文を更新しません。本文を更新する場合は ドキュメント内容の更新 を使用してください。 \nAPIを実行するユーザーは、対象のドキュメントが属するプロジェクトに参加している必要があります。\
+        \ \n参加していないプロジェクトのドキュメントを指定した場合、エラーが返されます。"
+      parameters:
+      - name: documentId(必須)
+        in: path
+        required: true
+        schema:
+          type: string
+        description: ドキュメントのID
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  description: ドキュメントのタイトル。空の値を送るとタイトルが空になります。
+                emoji:
+                  type: string
+                  description: ドキュメントタイトル横に表示される絵文字。空の値を送ると絵文字が外れます。
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {}
+  /documents/{documentId}/attachments:
+    post:
+      operationId: addDocumentAttachment
+      summary: ドキュメント添付ファイルの追加
+      description: "ドキュメントに添付ファイルを追加します。 \nファイルは multipart/form-data で送信します。Wikiの添付ファイルAPIとは異なり、事前にファイルを送信しておく必要はありません。このエンドポイントにファイル自体を送信してください。\
+        \ \nAPIを実行するユーザーは、対象のドキュメントが属するプロジェクトに参加している必要があります。 \n参加していないプロジェクトのドキュメントを指定した場合、エラーが返されます。"
+      parameters:
+      - name: documentId(必須)
+        in: path
+        required: true
+        schema:
+          type: string
+        description: ドキュメントのID
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                file(必須):
+                  type: string
+                  description: ドキュメントに添付するファイル
+              required:
+              - file(必須)
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {}
   /documents/{documentId}/attachments/{attachmentId}:
     get:
       operationId: getDocumentAttachments
@@ -875,6 +944,38 @@ paths:
         schema:
           type: string
         description: ドキュメントのID
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema: {}
+  /documents/{documentId}/content:
+    patch:
+      operationId: updateDocumentContent
+      summary: ドキュメント内容の更新
+      description: "送信したMarkdownでドキュメントの内容を置き換えます。 \nドキュメント関連のAPIが返す plain は現在の内容のMarkdownです。\
+        \ plain を取得して編集し、 content として送り返す使い方を想定しています。 \n送信したMarkdownが内容を失わずに変換できない場合、ドキュメントは変更されず更新は拒否されます。理由はエラーレスポンスの\
+        \ moreInfo を参照してください。 \nこのエンドポイントが更新するのは内容のみです。タイトルや絵文字を更新する場合は ドキュメントタイトルと絵文字の更新\
+        \ を使用してください。 \nAPIを実行するユーザーは、対象のドキュメントが属するプロジェクトに参加している必要があります。 \n参加していないプロジェクトのドキュメントを指定した場合、エラーが返されます。"
+      parameters:
+      - name: documentId(必須)
+        in: path
+        required: true
+        schema:
+          type: string
+        description: ドキュメントのID
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                content(必須):
+                  type: string
+                  description: ドキュメントの内容。Markdown形式で記述できます。
+              required:
+              - content(必須)
       responses:
         '200':
           description: Successful response
@@ -1975,33 +2076,33 @@ paths:
     get:
       operationId: getNotification
       summary: お知らせ一覧の取得
-      description: 自分の受け取ったお知らせの一覧を取得します。
+      description: "自分が受け取ったお知らせの一覧を取得します。 \n参加しているプロジェクトのお知らせが対象です。"
       parameters:
       - name: minId
         in: query
         schema:
           type: integer
-        description: 最小ID
+        description: 取得するお知らせのIDの最小値
       - name: maxId
         in: query
         schema:
           type: integer
-        description: 最大ID
+        description: 取得するお知らせのIDの最大値
       - name: count
         in: query
         schema:
           type: integer
-        description: 取得上限(1-100) 指定が無い場合は20
+        description: お知らせの件数の上限。1〜100の範囲で指定してください。指定が無い場合は20が使われます。
       - name: order
         in: query
         schema:
           type: string
-        description: ”asc”または”desc” 指定が無い場合は”desc”
+        description: 'お知らせ一覧の並び順。指定が無い場合はdescが使われます。 asc: 昇順 desc: 降順'
       - name: senderId
         in: query
         schema:
           type: integer
-        description: 送信者ID
+        description: お知らせの送信者のユーザーのID。 ユーザーのIDは ユーザー一覧の取得 から取得できます。
       responses:
         '200':
           description: Successful response
@@ -2012,16 +2113,21 @@ paths:
     get:
       operationId: countNotification
       summary: お知らせ数の取得
-      description: 自分の受け取ったお知らせの数を取得します。
+      description: "自分が受け取ったお知らせの数を取得します。 \nお知らせの既読状態には、お知らせ一覧で確認したか（ alreadyRead\
+        \ ）と、お知らせの対象を開いて確認したか（ resourceAlreadyRead ）の2種類があります。"
       parameters:
       - name: alreadyRead
         in: query
         schema:
           type: boolean
+        description: 'お知らせ一覧で確認したかどうかの条件。 お知らせ数のリセット を実行すると既読になります。 true: 既読のお知らせ
+          false: 未読のお知らせ'
       - name: resourceAlreadyRead
         in: query
         schema:
           type: boolean
+        description: 'お知らせの対象を開いて確認したかどうかの条件。 お知らせの既読化 を実行すると確認済みになります。このパラメーターを指定した場合は、参加しているプロジェクトのお知らせのみが対象になります。
+          true: 対象を確認済みのお知らせ false:'
       responses:
         '200':
           description: Successful response
@@ -2032,7 +2138,8 @@ paths:
     post:
       operationId: resetUnreadNotificationCount
       summary: お知らせ数のリセット
-      description: 自分の受け取ったお知らせの未読数をリセットします。
+      description: "自分が受け取ったお知らせの未読数をリセットします。 \nこのAPIは未読のお知らせすべての alreadyRead を true\
+        \ にします。個別のお知らせの対象を確認済みにする場合は お知らせの既読化 を使用してください。 \n既読にした件数はレスポンスの count で確認できます。"
       responses:
         '200':
           description: Successful response
@@ -2043,7 +2150,9 @@ paths:
     post:
       operationId: readNotification
       summary: お知らせの既読化
-      description: お知らせを既読にします。
+      description: "自分が受け取ったお知らせを既読にします。 \nこのAPIは指定した1件の resourceAlreadyRead を true\
+        \ にします。お知らせ一覧の未読数（ alreadyRead ）をまとめてリセットする場合は お知らせ数のリセット を使用してください。 \n既読にしたいお知らせのIDは\
+        \ お知らせ一覧の取得 から取得できます。"
       parameters:
       - name: id
         in: path
@@ -2284,7 +2393,7 @@ paths:
           type: array
           items:
             type: integer
-        description: type(1-49)
+        description: type(1-51)
       - name: minId
         in: query
         schema:
@@ -4132,7 +4241,7 @@ paths:
     get:
       operationId: getSpace
       summary: スペース情報の取得
-      description: スペースの情報を取得します。
+      description: "スペースの情報を取得します。 \n ownerId が示すユーザーの詳細は ユーザー情報の取得 から取得できます。"
       responses:
         '200':
           description: Successful response
@@ -4151,7 +4260,7 @@ paths:
           type: array
           items:
             type: integer
-        description: type(1-49)
+        description: type(1-51)
       - name: minId
         in: query
         schema:
@@ -4203,7 +4312,7 @@ paths:
     get:
       operationId: getSpaceDiskUsage
       summary: スペースの容量使用状況の取得
-      description: スペースの容量使用状況の情報を取得します。
+      description: "スペースの容量使用状況を取得します。 \nプロジェクトごとの容量使用状況は details で確認できます。"
       responses:
         '200':
           description: Successful response
@@ -4214,7 +4323,7 @@ paths:
     get:
       operationId: getSpaceLogo
       summary: スペースアイコン画像の取得
-      description: スペースのアイコン画像を取得します。
+      description: "スペースのアイコン画像を取得します。 \nレスポンスはバイナリデータで返されます。"
       responses:
         '200':
           description: Successful response
@@ -4236,7 +4345,8 @@ paths:
     get:
       operationId: getSpaceNotification
       summary: スペースのお知らせの取得
-      description: スペースのお知らせの情報を取得します。
+      description: "スペースのお知らせの情報を取得します。 \nお知らせが設定されていない場合、 content は空文字列、 updated\
+        \ は null が返されます。"
       responses:
         '200':
           description: Successful response
@@ -4246,7 +4356,18 @@ paths:
     put:
       operationId: updateSpaceNotification
       summary: スペースのお知らせの更新
-      description: スペースのお知らせの情報を更新します。
+      description: "スペースのお知らせの情報を更新します。 \n更新した内容は スペースのお知らせの取得 で確認できます。"
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                content:
+                  type: string
+                  description: スペースのお知らせの内容
+              required:
+              - content
       responses:
         '200':
           description: Successful response
@@ -4543,7 +4664,7 @@ paths:
           type: array
           items:
             type: integer
-        description: type(1-17)
+        description: type(1-51)
       - name: minId
         in: query
         schema:
