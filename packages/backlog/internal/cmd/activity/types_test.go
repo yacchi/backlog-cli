@@ -1,7 +1,9 @@
 package activity
 
 import (
+	"fmt"
 	"reflect"
+	"strings"
 	"testing"
 )
 
@@ -18,6 +20,9 @@ func TestParseTypes(t *testing.T) {
 		{"dedup", "issue-create,issue-create,1", []int{1}, false},
 		{"unknown name", "issue-create,bogus", nil, true},
 		{"out of range numeric", "99", nil, true},
+		{"new name", "document-update", []int{39}, false},
+		{"max numeric", "51", []int{51}, false},
+		{"above max", "52", nil, true},
 		{"empty", "", nil, true},
 	}
 	for _, tt := range tests {
@@ -46,7 +51,29 @@ func TestTypeName(t *testing.T) {
 	if got := TypeName(14); got != "issue-bulk-update" {
 		t.Fatalf("TypeName(14) = %q, want issue-bulk-update", got)
 	}
+	if got := TypeName(36); got != "document-create" {
+		t.Fatalf("TypeName(36) = %q, want document-create", got)
+	}
+	if got := TypeName(30); got != "type-30" {
+		t.Fatalf("TypeName(30) = %q, want type-30", got)
+	}
 	if got := TypeName(999); got != "type-999" {
 		t.Fatalf("TypeName(999) = %q, want type-999", got)
+	}
+}
+
+func TestListHelpCoversAllTypes(t *testing.T) {
+	ids := map[int]bool{}
+	names := map[string]bool{}
+	for _, at := range activityTypes {
+		if ids[at.ID] || names[at.Name] {
+			t.Fatalf("duplicate activity type: %v", at)
+		}
+		ids[at.ID] = true
+		names[at.Name] = true
+		pair := fmt.Sprintf("%s(%d)", at.Name, at.ID)
+		if !strings.Contains(listCmd.Long, pair) {
+			t.Errorf("listCmd.Long missing %s", pair)
+		}
 	}
 }
