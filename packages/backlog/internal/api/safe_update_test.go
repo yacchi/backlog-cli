@@ -13,7 +13,7 @@ const (
 	safeUpdateTestUpdated2 = "2024-01-02T00:00:00Z"
 )
 
-var safeUpdateTestErr = errors.New("boom")
+var errSafeUpdateTest = errors.New("boom")
 
 // safeUpdateTestReadStub は i 回目の呼び出しで states[i]（errs[i] が非 nil ならそのエラー）を返す read を提供する。
 type safeUpdateTestReadStub struct {
@@ -169,13 +169,13 @@ func TestSafeUpdate_Errors(t *testing.T) {
 	for _, resource := range []string{"wiki", "issue"} {
 		t.Run("first read fails/"+resource, func(t *testing.T) {
 			r := safeUpdateTestReader(base)
-			r.errs[0] = safeUpdateTestErr
+			r.errs[0] = errSafeUpdateTest
 			w := &safeUpdateTestWriteStub{}
 			patchCalled := false
 			_, _, err := safeUpdate(context.Background(), resource, r.read,
 				func(string) (string, error) { patchCalled = true; return ours, nil }, w.write)
 			want := "failed to read " + resource + ": boom"
-			if err == nil || err.Error() != want || !errors.Is(err, safeUpdateTestErr) {
+			if err == nil || err.Error() != want || !errors.Is(err, errSafeUpdateTest) {
 				t.Errorf("err=%v, want %q wrapping sentinel", err, want)
 			}
 			if patchCalled || w.calls != 0 {
@@ -200,11 +200,11 @@ func TestSafeUpdate_Errors(t *testing.T) {
 
 	t.Run("second read fails", func(t *testing.T) {
 		r := safeUpdateTestReader(base, base)
-		r.errs[1] = safeUpdateTestErr
+		r.errs[1] = errSafeUpdateTest
 		w := &safeUpdateTestWriteStub{}
 		_, _, err := safeUpdate(context.Background(), "wiki", r.read, safeUpdateTestPatch(ours), w.write)
 		want := "failed to re-read wiki for conflict check: boom"
-		if err == nil || err.Error() != want || !errors.Is(err, safeUpdateTestErr) {
+		if err == nil || err.Error() != want || !errors.Is(err, errSafeUpdateTest) {
 			t.Errorf("err=%v, want %q wrapping sentinel", err, want)
 		}
 		if w.calls != 0 {
@@ -214,20 +214,20 @@ func TestSafeUpdate_Errors(t *testing.T) {
 
 	t.Run("write fails on direct path", func(t *testing.T) {
 		r := safeUpdateTestReader(base, base)
-		w := &safeUpdateTestWriteStub{err: safeUpdateTestErr}
+		w := &safeUpdateTestWriteStub{err: errSafeUpdateTest}
 		_, _, err := safeUpdate(context.Background(), "wiki", r.read, safeUpdateTestPatch(ours), w.write)
 		want := "failed to update wiki: boom"
-		if err == nil || err.Error() != want || !errors.Is(err, safeUpdateTestErr) {
+		if err == nil || err.Error() != want || !errors.Is(err, errSafeUpdateTest) {
 			t.Errorf("err=%v, want %q wrapping sentinel", err, want)
 		}
 	})
 
 	t.Run("write fails after clean merge", func(t *testing.T) {
 		r := safeUpdateTestReader(base, safeUpdateTestState("a\nb\nc\nd\nE\n", safeUpdateTestUpdated, ""))
-		w := &safeUpdateTestWriteStub{err: safeUpdateTestErr}
+		w := &safeUpdateTestWriteStub{err: errSafeUpdateTest}
 		_, _, err := safeUpdate(context.Background(), "wiki", r.read, safeUpdateTestPatch(ours), w.write)
 		want := "failed to update wiki after merge: boom"
-		if err == nil || err.Error() != want || !errors.Is(err, safeUpdateTestErr) {
+		if err == nil || err.Error() != want || !errors.Is(err, errSafeUpdateTest) {
 			t.Errorf("err=%v, want %q wrapping sentinel", err, want)
 		}
 	})
