@@ -118,8 +118,9 @@ func NewClient(space, accessToken string, opts ...ClientOption) *Client {
 	}
 
 	// ogen クライアントの初期化
-	// カスタムHTTPクライアントを使用するように設定
-	bc, err := backlog.NewClient(c.baseURL(), c, backlog.WithClient(c.httpClient))
+	// カスタムHTTPクライアントを使用するように設定し、2xx 以外の応答本文は
+	// AsAPIError で解析できるようメモリ上にバッファリングする
+	bc, err := backlog.NewClient(c.baseURL(), c, backlog.WithClient(&errorBufferingClient{base: c.httpClient}))
 	if err != nil {
 		panic(fmt.Sprintf("failed to create backlog client: %v", err))
 	}
