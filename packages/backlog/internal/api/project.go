@@ -2,6 +2,7 @@ package api
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -229,6 +230,104 @@ func (c *Client) CreateCategory(ctx context.Context, projectIDOrKey string, name
 	return c.backlogClient.CreateCategory(ctx, backlog.NewOptCreateCategoryReq(req), backlog.CreateCategoryParams{
 		ProjectIdOrKey: projectIDOrKey,
 	})
+}
+
+// UpdateProjectInput はプロジェクト更新入力。nil のフィールドは送信しない。
+type UpdateProjectInput struct {
+	Name                              *string
+	Key                               *string
+	ChartEnabled                      *bool
+	UseResolvedForChart               *bool
+	SubtaskingEnabled                 *bool
+	GrandchildIssueEnabled            *bool // subtaskingEnabled が true のときのみ有効（API 仕様）
+	ProjectLeaderCanEditProjectLeader *bool
+	UseWiki                           *bool
+	UseDocument                       *bool
+	UseFileSharing                    *bool
+	UseWikiTreeView                   *bool
+	UseSubversion                     *bool
+	UseGit                            *bool
+	UseOriginalImageSizeAtWiki        *bool
+	TextFormattingRule                *string // "backlog" | "markdown"（検証は CLI 側）
+	Archived                          *bool
+	UseDevAttributes                  *bool
+}
+
+// projectUpdateIsEmpty は更新対象のフィールドが 1 つも指定されていないかを返す。
+func projectUpdateIsEmpty(in *UpdateProjectInput) bool {
+	return in == nil || *in == UpdateProjectInput{}
+}
+
+// projectUpdateOptString は nil なら未設定の OptString を返す。
+func projectUpdateOptString(p *string) backlog.OptString {
+	if p == nil {
+		return backlog.OptString{}
+	}
+	return backlog.NewOptString(*p)
+}
+
+// projectUpdateOptBool は nil なら未設定の OptBool を返す。false へのポインタは false として設定する。
+func projectUpdateOptBool(p *bool) backlog.OptBool {
+	if p == nil {
+		return backlog.OptBool{}
+	}
+	return backlog.NewOptBool(*p)
+}
+
+// UpdateProject はプロジェクト情報を更新する（PATCH /projects/{projectIdOrKey}、ogen 生成クライアント経由）。
+func (c *Client) UpdateProject(ctx context.Context, projectIDOrKey string, input *UpdateProjectInput) (*Project, error) {
+	if projectUpdateIsEmpty(input) {
+		return nil, errors.New("no project fields to update")
+	}
+
+	req := backlog.UpdateProjectReq{
+		Name:                              projectUpdateOptString(input.Name),
+		Key:                               projectUpdateOptString(input.Key),
+		ChartEnabled:                      projectUpdateOptBool(input.ChartEnabled),
+		UseResolvedForChart:               projectUpdateOptBool(input.UseResolvedForChart),
+		SubtaskingEnabled:                 projectUpdateOptBool(input.SubtaskingEnabled),
+		GrandchildIssueEnabled:            projectUpdateOptBool(input.GrandchildIssueEnabled),
+		ProjectLeaderCanEditProjectLeader: projectUpdateOptBool(input.ProjectLeaderCanEditProjectLeader),
+		UseWiki:                           projectUpdateOptBool(input.UseWiki),
+		UseDocument:                       projectUpdateOptBool(input.UseDocument),
+		UseFileSharing:                    projectUpdateOptBool(input.UseFileSharing),
+		UseWikiTreeView:                   projectUpdateOptBool(input.UseWikiTreeView),
+		UseSubversion:                     projectUpdateOptBool(input.UseSubversion),
+		UseGit:                            projectUpdateOptBool(input.UseGit),
+		UseOriginalImageSizeAtWiki:        projectUpdateOptBool(input.UseOriginalImageSizeAtWiki),
+		TextFormattingRule:                projectUpdateOptString(input.TextFormattingRule),
+		Archived:                          projectUpdateOptBool(input.Archived),
+		UseDevAttributes:                  projectUpdateOptBool(input.UseDevAttributes),
+	}
+
+	res, err := c.backlogClient.UpdateProject(ctx, backlog.NewOptUpdateProjectReq(req), backlog.UpdateProjectParams{
+		ProjectIdOrKey: projectIDOrKey,
+	})
+	if err != nil {
+		return nil, err
+	}
+	return convertGenProject(res), nil
+}
+
+// convertGenProject は生成クライアントの Project を api.Project に変換する。
+func convertGenProject(p *backlog.Project) *Project {
+	return &Project{
+		ID:                                p.ID.Or(0),
+		ProjectKey:                        p.ProjectKey.Or(""),
+		Name:                              p.Name.Or(""),
+		ChartEnabled:                      p.ChartEnabled.Or(false),
+		UseResolvedForChart:               p.UseResolvedForChart.Or(false),
+		SubtaskingEnabled:                 p.SubtaskingEnabled.Or(false),
+		ProjectLeaderCanEditProjectLeader: p.ProjectLeaderCanEditProjectLeader.Or(false),
+		UseWiki:                           p.UseWiki.Or(false),
+		UseFileSharing:                    p.UseFileSharing.Or(false),
+		UseWikiTreeView:                   p.UseWikiTreeView.Or(false),
+		UseOriginalImageSizeAtWiki:        p.UseOriginalImageSizeAtWiki.Or(false),
+		TextFormattingRule:                p.TextFormattingRule.Or(""),
+		Archived:                          p.Archived.Or(false),
+		DisplayOrder:                      p.DisplayOrder.Or(0),
+		UseDevAttributes:                  p.UseDevAttributes.Or(false),
+	}
 }
 
 // DeleteCategory はカテゴリーを削除する
