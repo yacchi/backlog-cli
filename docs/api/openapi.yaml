@@ -642,9 +642,8 @@ components:
             plain:
               type: string
               nullable: true
-            json:
-              type: string
-              nullable: true
+            # 実 API は ProseMirror doc のオブジェクト（または null）を返すため型付けしない
+            json: {}
 
     DocumentUpdateResult:
       type: object

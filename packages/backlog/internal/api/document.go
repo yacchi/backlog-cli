@@ -31,8 +31,8 @@ type Document struct {
 // DocumentDetail はコンテンツ本文を含むドキュメント詳細
 type DocumentDetail struct {
 	Document
-	Plain string `json:"plain"`
-	JSON  string `json:"json"`
+	Plain string          `json:"plain"`
+	JSON  json.RawMessage `json:"json,omitempty"` // ProseMirror doc。応答が null/欠落なら nil
 }
 
 // UpdatedDocument は PATCH /documents/{documentId} および /documents/{documentId}/content のレスポンス。
@@ -207,8 +207,16 @@ func convertDocumentDetail(d *backlog.DocumentDetail) *DocumentDetail {
 	return &DocumentDetail{
 		Document: base,
 		Plain:    d.Plain.Value,
-		JSON:     d.JSON.Value,
+		JSON:     copyDocumentJSON(d.JSON),
 	}
+}
+
+// copyDocumentJSON は ProseMirror doc の生 JSON を複製する。null や欠落の場合は nil を返す。
+func copyDocumentJSON(raw []byte) json.RawMessage {
+	if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || string(trimmed) == "null" {
+		return nil
+	}
+	return json.RawMessage(append([]byte(nil), raw...))
 }
 
 func convertUpdatedDocument(r *backlog.DocumentUpdateResult) *UpdatedDocument {
@@ -223,10 +231,7 @@ func convertUpdatedDocument(r *backlog.DocumentUpdateResult) *UpdatedDocument {
 		Created:       r.Created.Or(""),
 		UpdatedUserID: r.UpdatedUserId.Or(0),
 		Updated:       r.Updated.Value,
-	}
-	// json は null や欠落の場合があるため、その場合は nil のままにする
-	if trimmed := bytes.TrimSpace(r.JSON); len(trimmed) > 0 && string(trimmed) != "null" {
-		doc.JSON = json.RawMessage(append([]byte(nil), r.JSON...))
+		JSON:          copyDocumentJSON(r.JSON),
 	}
 	return doc
 }

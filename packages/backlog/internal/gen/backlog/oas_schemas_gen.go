@@ -1139,7 +1139,7 @@ type DocumentDetail struct {
 	UpdatedUser OptNilUser    `json:"updatedUser"`
 	Updated     OptNilString  `json:"updated"`
 	Plain       OptNilString  `json:"plain"`
-	JSON        OptNilString  `json:"json"`
+	JSON        jx.Raw        `json:"json"`
 }
 
 // GetID returns the value of ID.
@@ -1203,7 +1203,7 @@ func (s *DocumentDetail) GetPlain() OptNilString {
 }
 
 // GetJSON returns the value of JSON.
-func (s *DocumentDetail) GetJSON() OptNilString {
+func (s *DocumentDetail) GetJSON() jx.Raw {
 	return s.JSON
 }
 
@@ -1268,7 +1268,7 @@ func (s *DocumentDetail) SetPlain(val OptNilString) {
 }
 
 // SetJSON sets the value of JSON.
-func (s *DocumentDetail) SetJSON(val OptNilString) {
+func (s *DocumentDetail) SetJSON(val jx.Raw) {
 	s.JSON = val
 }
 

@@ -293,3 +293,42 @@ func TestUploadDocumentAttachment(t *testing.T) {
 		t.Error("cache entry must be invalidated after a successful upload")
 	}
 }
+
+// 実 API の GET /documents/{id} は json を ProseMirror doc のオブジェクトで返す。文字列として定義していた
+// ころは本文のあるドキュメントの取得がデコードエラーになっていたため、オブジェクトと null の両方を確認する。
+func TestGetDocumentDecodesJSONObject(t *testing.T) {
+	tests := []struct {
+		name     string
+		jsonPart string
+		wantNil  bool
+	}{
+		{name: "object", jsonPart: `{"type":"doc","content":[{"type":"paragraph"}]}`},
+		{name: "null", jsonPart: `null`, wantNil: true},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				docUpdateWriteJSON(w, http.StatusOK, `{"id":"abc","projectId":1,"title":"T","plain":"# hi","json":`+tt.jsonPart+`,"statusId":1,"created":"2025-01-01T00:00:00Z"}`)
+			}))
+			defer server.Close()
+
+			doc, err := newDocUpdateTestClient(t, server).GetDocument(context.Background(), "abc")
+			if err != nil {
+				t.Fatalf("GetDocument returned error: %v", err)
+			}
+			if doc.Plain != "# hi" {
+				t.Errorf("Plain = %q, want %q", doc.Plain, "# hi")
+			}
+			if tt.wantNil {
+				if doc.JSON != nil {
+					t.Errorf("JSON = %s, want nil", doc.JSON)
+				}
+				return
+			}
+			var body map[string]any
+			if err := json.Unmarshal(doc.JSON, &body); err != nil || body["type"] != "doc" {
+				t.Errorf("JSON = %s, want ProseMirror doc object (err %v)", doc.JSON, err)
+			}
+		})
+	}
+}

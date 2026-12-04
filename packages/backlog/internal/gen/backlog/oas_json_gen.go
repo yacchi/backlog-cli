@@ -1673,9 +1673,9 @@ func (s *DocumentDetail) encodeFields(e *jx.Encoder) {
 		}
 	}
 	{
-		if s.JSON.Set {
+		if len(s.JSON) != 0 {
 			e.FieldStart("json")
-			s.JSON.Encode(e)
+			e.Raw(s.JSON)
 		}
 	}
 }
@@ -1840,8 +1840,9 @@ func (s *DocumentDetail) Decode(d *jx.Decoder) error {
 			}
 		case "json":
 			if err := func() error {
-				s.JSON.Reset()
-				if err := s.JSON.Decode(d); err != nil {
+				v, err := d.RawAppend(nil)
+				s.JSON = jx.Raw(v)
+				if err != nil {
 					return err
 				}
 				return nil
