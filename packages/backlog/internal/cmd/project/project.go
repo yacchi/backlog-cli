@@ -15,4 +15,5 @@ func init() {
 	ProjectCmd.AddCommand(viewCmd)
 	ProjectCmd.AddCommand(initCmd)
 	ProjectCmd.AddCommand(currentCmd)
+	ProjectCmd.AddCommand(editCmd)
 }
