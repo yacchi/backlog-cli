@@ -27,6 +27,10 @@ type Project struct {
 	Archived                          bool   `json:"archived"`
 	DisplayOrder                      int    `json:"displayOrder"`
 	UseDevAttributes                  bool   `json:"useDevAttributes"`
+	GrandchildIssueEnabled            bool   `json:"grandchildIssueEnabled"`
+	UseDocument                       bool   `json:"useDocument"`
+	UseSubversion                     bool   `json:"useSubversion"`
+	UseGit                            bool   `json:"useGit"`
 }
 
 // ProjectListOptions はプロジェクト一覧取得オプション
@@ -327,6 +331,10 @@ func convertGenProject(p *backlog.Project) *Project {
 		Archived:                          p.Archived.Or(false),
 		DisplayOrder:                      p.DisplayOrder.Or(0),
 		UseDevAttributes:                  p.UseDevAttributes.Or(false),
+		GrandchildIssueEnabled:            p.GrandchildIssueEnabled.Or(false),
+		UseDocument:                       p.UseDocument.Or(false),
+		UseSubversion:                     p.UseSubversion.Or(false),
+		UseGit:                            p.UseGit.Or(false),
 	}
 }
 

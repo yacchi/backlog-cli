@@ -4688,9 +4688,33 @@ func (s *Project) encodeFields(e *jx.Encoder) {
 			s.UseDevAttributes.Encode(e)
 		}
 	}
+	{
+		if s.GrandchildIssueEnabled.Set {
+			e.FieldStart("grandchildIssueEnabled")
+			s.GrandchildIssueEnabled.Encode(e)
+		}
+	}
+	{
+		if s.UseDocument.Set {
+			e.FieldStart("useDocument")
+			s.UseDocument.Encode(e)
+		}
+	}
+	{
+		if s.UseSubversion.Set {
+			e.FieldStart("useSubversion")
+			s.UseSubversion.Encode(e)
+		}
+	}
+	{
+		if s.UseGit.Set {
+			e.FieldStart("useGit")
+			s.UseGit.Encode(e)
+		}
+	}
 }
 
-var jsonFieldsNameOfProject = [15]string{
+var jsonFieldsNameOfProject = [19]string{
 	0:  "id",
 	1:  "projectKey",
 	2:  "name",
@@ -4706,6 +4730,10 @@ var jsonFieldsNameOfProject = [15]string{
 	12: "archived",
 	13: "displayOrder",
 	14: "useDevAttributes",
+	15: "grandchildIssueEnabled",
+	16: "useDocument",
+	17: "useSubversion",
+	18: "useGit",
 }
 
 // Decode decodes Project from json.
@@ -4865,6 +4893,46 @@ func (s *Project) Decode(d *jx.Decoder) error {
 				return nil
 			}(); err != nil {
 				return errors.Wrap(err, "decode field \"useDevAttributes\"")
+			}
+		case "grandchildIssueEnabled":
+			if err := func() error {
+				s.GrandchildIssueEnabled.Reset()
+				if err := s.GrandchildIssueEnabled.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"grandchildIssueEnabled\"")
+			}
+		case "useDocument":
+			if err := func() error {
+				s.UseDocument.Reset()
+				if err := s.UseDocument.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"useDocument\"")
+			}
+		case "useSubversion":
+			if err := func() error {
+				s.UseSubversion.Reset()
+				if err := s.UseSubversion.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"useSubversion\"")
+			}
+		case "useGit":
+			if err := func() error {
+				s.UseGit.Reset()
+				if err := s.UseGit.Decode(d); err != nil {
+					return err
+				}
+				return nil
+			}(); err != nil {
+				return errors.Wrap(err, "decode field \"useGit\"")
 			}
 		default:
 			return d.Skip()

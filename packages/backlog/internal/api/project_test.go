@@ -204,3 +204,20 @@ func TestUpdateProjectReturnsErrorOnNotFound(t *testing.T) {
 		t.Fatalf("project = %v, want nil", p)
 	}
 }
+
+// 更新結果に孫課題などの設定が含まれないと、project edit で変更しても -o json の出力に反映されないため確認する。
+func TestUpdateProjectReturnsExtendedSettings(t *testing.T) {
+	var called bool
+	var form url.Values
+	resp := `{"id":1,"projectKey":"PROJ","name":"P","subtaskingEnabled":true,"grandchildIssueEnabled":true,"useDocument":true,"useSubversion":true,"useGit":true}`
+	client := projectUpdateTestClient(t, http.StatusOK, resp, &called, &form)
+
+	yes := true
+	got, err := client.UpdateProject(context.Background(), "PROJ", &UpdateProjectInput{GrandchildIssueEnabled: &yes})
+	if err != nil {
+		t.Fatalf("UpdateProject returned error: %v", err)
+	}
+	if !got.GrandchildIssueEnabled || !got.UseDocument || !got.UseSubversion || !got.UseGit {
+		t.Fatalf("extended settings not mapped: %+v", got)
+	}
+}

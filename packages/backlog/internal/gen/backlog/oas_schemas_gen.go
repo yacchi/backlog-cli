@@ -4014,6 +4014,10 @@ type Project struct {
 	Archived                          OptBool   `json:"archived"`
 	DisplayOrder                      OptInt    `json:"displayOrder"`
 	UseDevAttributes                  OptBool   `json:"useDevAttributes"`
+	GrandchildIssueEnabled            OptBool   `json:"grandchildIssueEnabled"`
+	UseDocument                       OptBool   `json:"useDocument"`
+	UseSubversion                     OptBool   `json:"useSubversion"`
+	UseGit                            OptBool   `json:"useGit"`
 }
 
 // GetID returns the value of ID.
@@ -4091,6 +4095,26 @@ func (s *Project) GetUseDevAttributes() OptBool {
 	return s.UseDevAttributes
 }
 
+// GetGrandchildIssueEnabled returns the value of GrandchildIssueEnabled.
+func (s *Project) GetGrandchildIssueEnabled() OptBool {
+	return s.GrandchildIssueEnabled
+}
+
+// GetUseDocument returns the value of UseDocument.
+func (s *Project) GetUseDocument() OptBool {
+	return s.UseDocument
+}
+
+// GetUseSubversion returns the value of UseSubversion.
+func (s *Project) GetUseSubversion() OptBool {
+	return s.UseSubversion
+}
+
+// GetUseGit returns the value of UseGit.
+func (s *Project) GetUseGit() OptBool {
+	return s.UseGit
+}
+
 // SetID sets the value of ID.
 func (s *Project) SetID(val OptInt) {
 	s.ID = val
@@ -4164,6 +4188,26 @@ func (s *Project) SetDisplayOrder(val OptInt) {
 // SetUseDevAttributes sets the value of UseDevAttributes.
 func (s *Project) SetUseDevAttributes(val OptBool) {
 	s.UseDevAttributes = val
+}
+
+// SetGrandchildIssueEnabled sets the value of GrandchildIssueEnabled.
+func (s *Project) SetGrandchildIssueEnabled(val OptBool) {
+	s.GrandchildIssueEnabled = val
+}
+
+// SetUseDocument sets the value of UseDocument.
+func (s *Project) SetUseDocument(val OptBool) {
+	s.UseDocument = val
+}
+
+// SetUseSubversion sets the value of UseSubversion.
+func (s *Project) SetUseSubversion(val OptBool) {
+	s.UseSubversion = val
+}
+
+// SetUseGit sets the value of UseGit.
+func (s *Project) SetUseGit(val OptBool) {
+	s.UseGit = val
 }
 
 // Ref: #/components/schemas/PullRequest

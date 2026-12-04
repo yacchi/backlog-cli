@@ -93,6 +93,14 @@ components:
           type: integer
         useDevAttributes:
           type: boolean
+        grandchildIssueEnabled:
+          type: boolean
+        useDocument:
+          type: boolean
+        useSubversion:
+          type: boolean
+        useGit:
+          type: boolean
 
     IssueType:
       type: object
