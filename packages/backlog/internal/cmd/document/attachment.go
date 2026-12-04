@@ -92,6 +92,10 @@ func attachmentUploadFiles(ctx context.Context, client attachmentUploadClient, d
 	for _, path := range paths {
 		att, err := attachmentUploadOne(ctx, client, documentID, path)
 		if err != nil {
+			// ogen のエラーのままでは Backlog の message / moreInfo が表示されないため変換する
+			if apiErr, ok := api.AsAPIError(err); ok {
+				err = apiErr
+			}
 			_, _ = fmt.Fprintf(stderr, "✗ %s: %v\n", path, err)
 			failed = true
 			continue
