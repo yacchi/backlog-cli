@@ -23,6 +23,7 @@
 
 - `packages/backlog/internal/config.Load()` で `jubako` ベースのストアを初期化・ロード
 - `--profile/--project/--output/--format` 等のグローバルフラグは、Args レイヤーに反映して上書き
+- `--json` は値なしで全フィールド、`--json=a,b` または `--json a,b`（空白区切り）でフィールド指定。空白区切りは cobra に渡す前に `--json=a,b` へ正規化する（`normalizeJSONFlag`）。次トークンが小文字始まりの識別子（`^[a-z][A-Za-z0-9_]*(,...)*$`）のときのみ結合するため、`repo view --json backend` のように後ろへ小文字の位置引数を書くとフィールド指定と解釈される。位置引数は `--json` の前に書くこと
 
 詳細は `docs/design/config.md` を参照。
 
