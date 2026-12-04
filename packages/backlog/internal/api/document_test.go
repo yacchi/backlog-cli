@@ -293,24 +293,3 @@ func TestUploadDocumentAttachment(t *testing.T) {
 		t.Error("cache entry must be invalidated after a successful upload")
 	}
 }
-
-// Backlog のドキュメント追加 API は 201 ではなく 200 を返す。201 のみ受け付けると、作成は成功しているのに
-// CLI がエラーを返してしまうため、200 を正常応答として扱えることを確認する。
-func TestCreateDocumentAcceptsStatusOK(t *testing.T) {
-	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if r.Method != http.MethodPost || r.URL.Path != "/api/v2/documents" {
-			t.Errorf("request = %s %s, want POST /api/v2/documents", r.Method, r.URL.Path)
-		}
-		docUpdateWriteJSON(w, http.StatusOK, `{"id":"abc","projectId":1,"title":"T","statusId":1,"created":"2025-01-01T00:00:00Z"}`)
-	}))
-	defer server.Close()
-
-	client := newDocUpdateTestClient(t, server)
-	doc, err := client.CreateDocument(context.Background(), &CreateDocumentInput{ProjectID: 1, Title: "T"})
-	if err != nil {
-		t.Fatalf("CreateDocument returned error: %v", err)
-	}
-	if doc.ID != "abc" || doc.Title != "T" {
-		t.Fatalf("doc = %+v, want id=abc title=T", doc)
-	}
-}

@@ -2137,8 +2137,8 @@ paths:
                 addLast:
                   type: boolean
       responses:
-        '200':
-          description: Successful response
+        '201':
+          description: Created
           content:
             application/json:
               schema:
