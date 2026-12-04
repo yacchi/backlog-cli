@@ -56,6 +56,7 @@ AIエージェントは「ghコマンドと同様に使える」と理解する�
 |-------------------|---------------------------|-------------------------|
 | `gh project list` | `backlog project list`    | プロジェクト一覧                |
 | `gh project view` | `backlog project view`    | プロジェクト詳細                |
+| -                 | `backlog project edit`    | プロジェクト設定の更新 (Backlog固有) |
 | -                 | `backlog project init`    | プロジェクト初期化 (Backlog固有)   |
 | -                 | `backlog project current` | 現在のプロジェクト表示 (Backlog固有) |
 
@@ -431,6 +432,15 @@ AIエージェントがBacklog CLIを使用する際のガイドです。
 | 課題にコメントを追加      | `backlog issue comment PROJECT-123 -b "コメント"`    |
 | 課題をクローズ         | `backlog issue close PROJECT-123`                |
 | 自分関連の課題概要を見る    | `backlog issue status`                           |
+
+#### プロジェクト管理
+
+| やりたいこと        | コマンド                                                                  |
+|---------------|-----------------------------------------------------------------------|
+| プロジェクト一覧を取得   | `backlog project list`                                                |
+| プロジェクトの詳細を見る  | `backlog project view PROJECT`                                        |
+| プロジェクト設定を変更   | `backlog project edit PROJECT --name "新しい名前"`                         |
+| 孫課題を有効にする     | `backlog project edit PROJECT --subtasking-enabled --grandchild-issue-enabled` |
 
 #### マイルストーン管理
 

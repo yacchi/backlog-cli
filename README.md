@@ -448,9 +448,34 @@ backlog issue comment PROJ-123 --edit-last --editor
 | `wiki edit <ID\|名前>`  | Wiki ページを編集       |
 | `wiki delete <ID\|名前>` | Wiki ページを削除       |
 
-### パッチ編集（課題・Wiki 共通）
+### ドキュメント (`document`)
 
-`issue edit` と `wiki edit` は共通のパッチフラグで、テキスト本文（課題の説明文 / Wiki のコンテンツ）を部分的に更新できます。全文を生成・送信する必要がなく、同時編集による変更消失も自動検出します。
+| コマンド                                        | 説明                                                         |
+|---------------------------------------------|------------------------------------------------------------|
+| `document list`                             | ドキュメント一覧を表示（`--sort score\|title\|created\|updated`） |
+| `document tree`                             | ドキュメントツリーを表示                                               |
+| `document view <ID>`                        | ドキュメントの詳細を表示                                               |
+| `document create`                           | 新しいドキュメントを作成                                               |
+| `document edit <ID>`                        | タイトル・絵文字・本文を更新                                             |
+| `document delete <ID>`                      | ドキュメントを削除                                                  |
+| `document comment list <ID>`                | コメント一覧を表示                                                  |
+| `document tag add\|remove <ID>`             | タグを追加・削除                                                   |
+| `document attachment upload <ID> <ファイル>...` | ドキュメントへファイルを直接添付                                           |
+| `document attachment download <ID> <添付ID>`  | 添付ファイルをダウンロード                                              |
+
+ドキュメント ID は文字列です（例: `01HXXXXXXXXXXXXXXXXXXXXXXX`）。
+
+```bash
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --title "新しいタイトル" --emoji "📘"
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --content-file README.md
+backlog document attachment upload 01HXXXXXXXXXXXXXXXXXXXXXXX design.png spec.pdf -o json
+```
+
+API が欠落なく変換できない Markdown は拒否され、ドキュメントは変更されないまま API の理由がエラーに表示されます。
+
+### パッチ編集（課題・Wiki・ドキュメント共通）
+
+`issue edit`・`wiki edit`・`document edit` は共通のパッチフラグで、テキスト本文（課題の説明文 / Wiki のコンテンツ / ドキュメントの本文）を部分的に更新できます。全文を生成・送信する必要がなく、同時編集による変更消失も自動検出します。
 
 #### 検索置換（`--patch`）
 
@@ -460,6 +485,7 @@ JSON で検索・置換のペアを指定します。単体オブジェクトま
 # 単一の置換
 backlog wiki edit 12345 --patch '{"find":"旧テキスト","replace":"新テキスト"}'
 backlog issue edit PROJ-123 --patch '{"find":"Status: Draft","replace":"Status: Done"}'
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --patch '{"find":"旧テキスト","replace":"新テキスト"}'
 
 # 複数箇所を一度に置換
 backlog wiki edit 12345 --patch '[{"find":"v1.0","replace":"v1.1"},{"find":"Draft","replace":"Released"}]'
@@ -477,15 +503,17 @@ echo '[{"find":"A","replace":"B"}]' | backlog wiki edit 12345 --patch-file -
 ```bash
 backlog wiki edit 12345 --append "## 新しいセクション"
 backlog issue edit PROJ-123 --prepend "> 2024-07-10 更新"
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --append "## 追記"
 ```
 
 #### 安全な全文置換（`--safe`）
 
-`--content`/`--body` と併用すると、書き込み前に衝突検出を行います。衝突があれば三方マージで自動解決を試み、解決できない場合はコンフリクトを報告します。
+`--content`/`--body` と併用すると、書き込み前に衝突検出を行います（`document edit` は `--content`/`--content-file` と併用）。衝突があれば三方マージで自動解決を試み、解決できない場合はコンフリクトを報告します。
 
 ```bash
 backlog wiki edit 12345 --content "新しい内容" --safe
 backlog issue edit PROJ-123 --body "新しい本文" --safe
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --content "新しい内容" --safe
 ```
 
 #### フォールバック
@@ -495,6 +523,7 @@ backlog issue edit PROJ-123 --body "新しい本文" --safe
 ```bash
 backlog wiki edit 12345 --content "上書き"
 backlog issue edit PROJ-123 --body "上書き"
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --content "上書き"
 ```
 
 ### プロジェクト (`project`)
@@ -503,8 +532,15 @@ backlog issue edit PROJ-123 --body "上書き"
 |----------------------|-----------------------|
 | `project list`       | プロジェクト一覧を表示           |
 | `project view <KEY>` | プロジェクトの詳細を表示          |
+| `project edit [KEY]` | プロジェクト設定を更新（指定したフラグのみ） |
 | `project init`       | 現在のディレクトリにプロジェクト設定を作成 |
 | `project current`    | 現在のプロジェクトキーを表示        |
+
+```bash
+backlog project edit PROJ --subtasking-enabled --grandchild-issue-enabled
+```
+
+孫課題には `--subtasking-enabled` も必要です。プロジェクト管理者権限が必要です。
 
 ### 課題種別 (`issue-type`)
 

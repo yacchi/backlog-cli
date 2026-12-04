@@ -46,9 +46,9 @@ For long bodies use `--body-file`; attach files with `--attach` (repeatable).
 ## Other Commands
 
 - **status** — `backlog status` (gh status equivalent: notifications, watched & assigned issues).
-- **project** — `list`, `view <key>`, `current`, `init <key>` (creates `.backlog.yaml`). Set a global default with `backlog config set client.default.project PROJ`.
+- **project** — `list`, `view <key>`, `edit [<key>]`, `current`, `init <key>` (creates `.backlog.yaml`). `edit` changes only the flags given; enable grandchild issues with `backlog project edit PROJ --subtasking-enabled --grandchild-issue-enabled` (needs project-admin rights). Set a global default with `backlog config set client.default.project PROJ`.
 - **pr** — `list`/`view`/`create`/`edit`/`comment`/`close`/`merge`, all requiring `-R <repo>`. `--issue` links a related issue; `--markdown` on view converts Backlog notation.
-- **document** — `list`/`tree`/`view`/`create`/`delete`/`comment list`/`tag`/`attachment download`. **IDs are strings** (e.g. `01HXXXX`), unlike issue/wiki. No update API — use `wiki` for editable pages; comments are read-only.
+- **document** — `list`/`tree`/`view`/`create`/`edit`/`delete`/`comment list`/`tag`/`attachment upload`/`attachment download`. **IDs are strings** (e.g. `01HXXXX`), unlike issue/wiki. Comments are read-only. `edit` updates title/emoji (`-t`, `--emoji`) and body (`--content`/`--content-file`, Markdown) and supports the patch flags (see "Patch Editing"); lossy Markdown is rejected with the reason shown. `attachment upload <id> <file>...` attaches directly.
 - **wiki** — `list`/`view`/`create`/`edit`/`delete`. `--notify` on edit sends mail. **Patch mode**: `edit --patch '{"find":"old","replace":"new"}'`, `--append`, `--prepend`, `--safe`. See "Patch Editing" below.
 - **milestone** — `list`/`view`/`create`/`edit`/`delete`. Filter issues with `backlog issue list -m`.
 - **issue-type** — `list`/`view`/`create`/`edit`/`delete`. Backlog-specific; **required single value** on issue create.
@@ -64,9 +64,9 @@ For long bodies use `--body-file`; attach files with `--attach` (repeatable).
 - **api** — direct authenticated requests like `gh api` (`-X`, `-F`, `-i`, `--input -`, `-s`).
 - **markdown migrate** — `init`/`list`/`status`/`apply`/`rollback`/`clean`/`snapshot`; `backlog markdown logs` for conversion logs.
 
-## Patch Editing (Wiki & Issue Description)
+## Patch Editing (Wiki, Issue Description & Document)
 
-Wiki ページと課題の説明文（description）を部分的に更新する機能。全文を生成・送信せずに変更箇所だけを指定でき、同時編集による変更消失を自動検出する。
+Wiki ページ・課題の説明文（description）・ドキュメント本文を部分的に更新する機能。全文を生成・送信せずに変更箇所だけを指定でき、同時編集による変更消失を自動検出する。
 
 ### モード選択ガイド
 
@@ -88,6 +88,7 @@ JSON で検索・置換のペアを指定する。単体オブジェクト `{"fi
 # 単一の置換
 backlog wiki edit 12345 --patch '{"find":"旧テキスト","replace":"新テキスト"}'
 backlog issue edit PROJ-123 --patch '{"find":"Status: Draft","replace":"Status: Review"}'
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --patch '{"find":"旧テキスト","replace":"新テキスト"}'
 
 # 複数箇所を一度に置換
 backlog wiki edit 12345 --patch '[{"find":"## 未着手","replace":"## 着手済み"},{"find":"担当: 未定","replace":"担当: 山田"}]'
@@ -97,6 +98,8 @@ echo '[{"find":"A","replace":"B"}]' | backlog wiki edit 12345 --patch-file -
 ```
 
 **エラー例**: `patch target not found: "旧テキスト"` → ページが既に更新されている。`backlog wiki view` で現在の内容を確認してリトライ。
+
+document の patch は現在の Markdown（plain）を基準に照合する — `backlog document view <id> --markdown` で確認してリトライ。
 
 ### Append / Prepend
 
@@ -110,6 +113,9 @@ backlog wiki edit 12345 --append "## 2024-07-10 会議
 
 # 課題の先頭に注意書きを挿入
 backlog issue edit PROJ-123 --prepend "> ⚠ この課題はブロッカーです"
+
+# ドキュメントに追記
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --append "## 追記"
 ```
 
 ### Safe full replacement
@@ -119,6 +125,7 @@ backlog issue edit PROJ-123 --prepend "> ⚠ この課題はブロッカーで�
 ```bash
 backlog wiki edit 12345 --content "完全に新しい内容" --safe
 backlog issue edit PROJ-123 --body "新しい本文" --safe
+backlog document edit 01HXXXXXXXXXXXXXXXXXXXXXXX --content-file new.md --safe
 ```
 
 ### 組み合わせ
@@ -153,6 +160,7 @@ MCP ツール経由（LLM がバックログを操作する場合）では、パ
 
 - **Space attachment** (upload foundation): `backlog space attachment upload <file>` → returns attachment ID as JSON.
 - **Issue / Wiki / PR attachments**: `<noun> attachment list|upload|download|delete`. Upload auto-uploads via space attachment. (`pr` requires `-R <repo>`.)
+- **Document attachments**: `backlog document attachment upload <id> <file>...` sends files directly to the document (no space-attachment step); `-o json` returns the attachment IDs. `attachment download <id> <attachment-id>` to fetch.
 - **Attach at create/edit**: `backlog issue create --attach f.png` / `backlog issue edit <key> --attach f.pdf`.
 - **Shared file links** (link existing project files): `issue|wiki sharedfile list|link|unlink`.
 - **Project shared files**: `backlog file list|download -p <proj>` — **read-only** (Backlog has no upload/delete API for these).
