@@ -21,6 +21,9 @@ Examples:
   backlog document list
   backlog document list --keyword "design"
   backlog document list --sort updated --order asc
+  backlog document list --sort title --order asc
+
+--sort accepts: score (default), title, created, updated.
   backlog document list --limit 50`,
 	RunE: runList,
 }
@@ -35,13 +38,27 @@ var (
 
 func init() {
 	listCmd.Flags().StringVarP(&listKeyword, "keyword", "S", "", "Filter by keyword")
-	listCmd.Flags().StringVar(&listSort, "sort", "", "Sort field (created, updated)")
+	listCmd.Flags().StringVar(&listSort, "sort", "", "Sort field: score (default), title, created, updated")
 	listCmd.Flags().StringVar(&listOrder, "order", "desc", "Sort order (asc, desc)")
 	listCmd.Flags().IntVarP(&listLimit, "limit", "L", 20, "Maximum number of documents to fetch (1-100)")
 	listCmd.Flags().BoolVar(&listCount, "count", false, "Show only the count of documents")
 }
 
+// validateListSort は --sort の値を検証する。空文字は未指定として許可する。
+func validateListSort(sort string) error {
+	switch sort {
+	case "", "score", "title", "created", "updated":
+		return nil
+	default:
+		return fmt.Errorf("invalid --sort value %q (allowed: score, title, created, updated)", sort)
+	}
+}
+
 func runList(c *cobra.Command, args []string) error {
+	if err := validateListSort(listSort); err != nil {
+		return err
+	}
+
 	client, cfg, err := cmdutil.GetAPIClient(c)
 	if err != nil {
 		return err
