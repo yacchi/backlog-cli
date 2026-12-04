@@ -9,7 +9,8 @@
 // These tests spawn the worker with exactly that flag and assert that every
 // capability escape (arbitrary file read, env read, process spawn, file write,
 // non-loopback network egress) is denied, while the legitimate happy path
-// (stdlib + the backlog() IPC bridge) still works.
+// (stdlib + the backlog() IPC bridge) still works. It also checks that backlog() is a
+// synchronous function usable anywhere an expression is (with legacy `await` stripped).
 
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
 import { spawn, type ChildProcess } from "node:child_process";
@@ -45,12 +46,16 @@ function findDeno(): string | null {
 const DENO = findDeno();
 const d = DENO ? describe : describe.skip;
 
+// Python repr of the callback server's JSON answer.
+const LIST = "[{'id': 1, 'summary': 'alpha'}, {'id': 2, 'summary': 'beta'}]";
+
 d("sandbox containment (net-only permissions)", () => {
     let proc: ChildProcess;
     let sandboxPort: number;
     let cbServer: Server;
     let cbPort: number;
     let cbHits: number;
+    let portLine: { port: number; boot_ms?: Record<string, unknown> };
 
     beforeAll(async () => {
         cbHits = 0;
@@ -60,6 +65,12 @@ d("sandbox containment (net-only permissions)", () => {
                 const chunks: Buffer[] = [];
                 req.on("data", (c: Buffer) => chunks.push(c));
                 req.on("end", () => {
+                    const { args } = JSON.parse(Buffer.concat(chunks).toString()) as { args: string };
+                    if (args.startsWith("issue view ")) {
+                        rsp.writeHead(200, { "Content-Type": "text/plain" });
+                        rsp.end(`${args.slice("issue view ".length)} summary\nStatus: Open`);
+                        return;
+                    }
                     rsp.writeHead(200, { "Content-Type": "application/json" });
                     rsp.end(JSON.stringify([{ id: 1, summary: "alpha" }, { id: 2, summary: "beta" }]));
                 });
@@ -84,7 +95,12 @@ d("sandbox containment (net-only permissions)", () => {
             const rl = createInterface({ input: proc.stdout! });
             rl.on("line", (line) => {
                 clearTimeout(timer);
-                try { res(JSON.parse(line).port as number); } catch { rej(new Error("bad port line: " + line)); }
+                try {
+                    portLine = JSON.parse(line) as typeof portLine;
+                    res(portLine.port);
+                } catch {
+                    rej(new Error("bad port line: " + line));
+                }
                 rl.close();
             });
             proc.on("exit", (code) => { clearTimeout(timer); rej(new Error("worker exited " + code)); });
@@ -187,6 +203,69 @@ d("sandbox containment (net-only permissions)", () => {
         ].join("\n"));
         expect(check.ok).toBe(true);
         expect(check.result?.trim()).toBe('clean {"x": 1} clean');
+    });
+
+    // --- backlog() is a synchronous function ---
+
+    async function expectResult(script: string, expected: string): Promise<void> {
+        const r = await run(script);
+        expect(r.ok, r.error).toBe(true);
+        expect(r.result).toBe(expected);
+    }
+
+    it("supports subscripts and methods on a text result", async () => {
+        await expectResult("print(backlog('issue view X')[:6000])", "X summary\nStatus: Open");
+        await expectResult("print(backlog('issue view X').split('\\n')[1])", "Status: Open");
+    });
+
+    it("works in loops, functions, lambdas and comprehensions", async () => {
+        await expectResult(
+            "for k in ['A-1','B-2']:\n    print(backlog(f'issue view {k}')[:100])",
+            "A-1 summary\nStatus: Open\nB-2 summary\nStatus: Open",
+        );
+        await expectResult(
+            "def get(p):\n    r=backlog('api '+p)\n    return r\nprint(get('/x'))",
+            LIST,
+        );
+        await expectResult(
+            "f = lambda k: backlog(f'issue view {k}').split('\\n')[0]\nprint([f(k) for k in ['A-1', 'B-2']])",
+            "['A-1 summary', 'B-2 summary']",
+        );
+    });
+
+    it("keeps explicit await backlog(...) working", async () => {
+        await expectResult("x = await backlog('issue list')\nprint(\"await backlog('x')\", len(x))", "await backlog('x') 2");
+        await expectResult(
+            "import asyncio\nasync def main():\n    await asyncio.sleep(0)\n    return await backlog('issue list')\nprint(len(await main()))",
+            "2",
+        );
+        await expectResult(
+            "import asyncio\nasync def one(k):\n    await asyncio.sleep(0)\n    return backlog(f'issue view {k}').split()[0]\nprint(await asyncio.gather(one('A-1'), one('B-2')))",
+            "['A-1', 'B-2']",
+        );
+    });
+
+    it("never rewrites or executes backlog( in comments and string literals", async () => {
+        const before = cbHits;
+        await expectResult("# backlog('x') in a comment\ns = \"backlog('issue list')\"\nprint(s)", "backlog('issue list')");
+        expect(cbHits).toBe(before);
+        await expectResult("print(\"'''\" + '\"\"\"')", "'''\"\"\"");
+    });
+
+    it("reports a SyntaxError in the script as syntax_error", async () => {
+        const r = await run("x = backlog('issue list'\nprint(x)");
+        expect(r.ok).toBe(false);
+        expect(r.category).toBe("syntax_error");
+        expect(r.error).toBe("SyntaxError: '(' was never closed");
+    });
+
+    it("reports boot phase timings in the port line", () => {
+        const bootMs = portLine.boot_ms ?? {};
+        expect(Object.keys(bootMs).sort()).toEqual(["load", "setup", "snapshot", "startup"]);
+        for (const v of Object.values(bootMs)) {
+            expect(Number.isInteger(v)).toBe(true);
+            expect(v as number).toBeGreaterThanOrEqual(0);
+        }
     });
 
     // --- capability escapes are all denied by the Deno permission layer ---

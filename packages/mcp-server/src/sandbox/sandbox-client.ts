@@ -17,6 +17,8 @@ export interface SandboxOptions {
     workerPath?: string;
     binPath?: string;
     logger?: Logger;
+    /** Boot timeout in ms (default BOOT_TIMEOUT). Intended for tests. */
+    bootTimeoutMs?: number;
 }
 
 export interface SandboxClient {
@@ -27,6 +29,9 @@ export interface SandboxClient {
         readOnly?: boolean,
         files?: ScriptFile[],
     ): Promise<{ result: string; error?: string; outputFiles?: CollectedFile[] }>;
+    /** Start the worker now in the background. Never throws or rejects; a boot failure is
+     *  logged by the boot itself and the next execute() retries the boot. */
+    warmUp(): void;
     shutdown(): void;
 }
 
@@ -40,6 +45,7 @@ export async function createSandboxClient(
 ): Promise<SandboxClient> {
     const logger = options?.logger ?? new Logger();
     let state: SandboxState | null = null;
+    let booting: Promise<SandboxState> | null = null;
 
     function isAlive(): boolean {
         if (!state) return false;
@@ -59,14 +65,31 @@ export async function createSandboxClient(
         state = null;
     }
 
-    async function ensureRunning(): Promise<SandboxState> {
-        if (isAlive()) {
-            return state!;
+    function ensureRunning(): Promise<SandboxState> {
+        if (state && isAlive()) {
+            return Promise.resolve(state);
+        }
+        if (booting) {
+            return booting;
         }
 
         cleanup();
 
+        const p = boot();
+        booting = p;
+        const clearBooting = (): void => {
+            if (booting === p) {
+                booting = null;
+            }
+        };
+        p.then(clearBooting, clearBooting);
+        return p;
+    }
+
+    async function boot(): Promise<SandboxState> {
         const workerPath = options?.workerPath ?? resolveDefaultWorkerPath();
+        const bootTimeoutMs = options?.bootTimeoutMs ?? BOOT_TIMEOUT;
+        const spawnedAt = Date.now();
 
         const proc = spawn(workerPath, [], {
             stdio: ["pipe", "pipe", "pipe"],
@@ -74,53 +97,94 @@ export async function createSandboxClient(
 
         logSandbox(logger, "info", "Starting sandbox worker", { workerPath });
 
-        const port = await new Promise<number>((resolve, reject) => {
-            const timer = setTimeout(
-                () => {
-                    logSandbox(logger, "error", "Deno sandbox boot timeout", { workerPath, timeout_ms: BOOT_TIMEOUT });
-                    reject(new Error("Deno sandbox boot timeout"));
-                },
-                BOOT_TIMEOUT,
-            );
+        let started = false;
+        let settled = false;
+        const stderrChunks: Buffer[] = [];
 
-            const stderrChunks: Buffer[] = [];
+        return new Promise<SandboxState>((resolve, reject) => {
+            const timer = setTimeout(() => {
+                if (settled) return;
+                settled = true;
+                logSandbox(logger, "error", "Deno sandbox boot timeout", { workerPath, timeout_ms: bootTimeoutMs });
+                try { proc.kill(); } catch { /* already dead */ }
+                reject(new Error("Deno sandbox boot timeout"));
+            }, bootTimeoutMs);
 
             const rl = createInterface({ input: proc.stdout! });
             rl.on("line", (line) => {
                 clearTimeout(timer);
-                try {
-                    const data = JSON.parse(line) as { port: number };
-                    logSandbox(logger, "info", "Sandbox worker started", { port: data.port });
-                    resolve(data.port);
-                } catch {
-                    logSandbox(logger, "error", "Bad port line from sandbox worker", { line });
-                    reject(new Error(`Bad port line: ${line}`));
-                }
                 rl.close();
+                if (settled) return;
+
+                let data: { port?: unknown; boot_ms?: Record<string, number> };
+                try {
+                    data = JSON.parse(line) as typeof data;
+                } catch {
+                    data = {};
+                }
+                if (typeof data.port !== "number") {
+                    settled = true;
+                    logSandbox(logger, "error", "Bad port line from sandbox worker", { line });
+                    try { proc.kill(); } catch { /* already dead */ }
+                    reject(new Error(`Bad port line: ${line}`));
+                    return;
+                }
+
+                started = settled = true;
+                stderrChunks.length = 0;
+                const port = data.port;
+                state = { port, process: proc };
+                logSandbox(logger, "info", "Sandbox worker started", {
+                    port,
+                    boot_ms_total: Date.now() - spawnedAt,
+                    ...(data.boot_ms ? { worker_boot_ms: data.boot_ms } : {}),
+                });
+                resolve(state);
             });
 
             proc.on("error", (err) => {
                 clearTimeout(timer);
-                logSandbox(logger, "error", `Sandbox process error: ${err.message}`, { workerPath });
-                reject(err);
+                if (!settled) {
+                    settled = true;
+                    logSandbox(logger, "error", "Sandbox boot failed", { error: err.message, workerPath });
+                    reject(err);
+                } else if (started) {
+                    logSandbox(logger, "error", `Sandbox process error: ${err.message}`, { workerPath });
+                }
             });
 
-            proc.on("exit", (code) => {
+            proc.on("exit", (code, signal) => {
                 clearTimeout(timer);
-                const stderr = Buffer.concat(stderrChunks).toString().trim();
-                const detail = stderr ? `\n${stderr.slice(0, 500)}` : "";
-                logSandbox(logger, "error", "Sandbox boot failed", { exit_code: code, stderr: stderr.slice(0, 1000), workerPath });
-                reject(new Error(`Sandbox boot failed (exit code ${code}).${detail}`));
+                if (!settled) {
+                    settled = true;
+                    const stderr = Buffer.concat(stderrChunks).toString().trim();
+                    const detail = stderr ? `\n${stderr.slice(0, 500)}` : "";
+                    logSandbox(logger, "error", "Sandbox boot failed", {
+                        exit_code: code,
+                        signal,
+                        stderr: stderr.slice(0, 1000),
+                        workerPath,
+                    });
+                    reject(new Error(`Sandbox boot failed (exit code ${code}).${detail}`));
+                    return;
+                }
+                if (started) {
+                    logSandbox(logger, "info", "Sandbox worker exited", { exit_code: code, signal });
+                    if (state?.process === proc) {
+                        state = null;
+                    }
+                }
+                // Not settled-and-unstarted here means the timeout / bad-port-line path already
+                // logged and killed the child; nothing more to log.
             });
 
             proc.stderr?.on("data", (data: Buffer) => {
-                stderrChunks.push(data);
+                if (!started) {
+                    stderrChunks.push(data);
+                }
                 process.stderr.write(data);
             });
         });
-
-        state = { port, process: proc };
-        return state;
     }
 
     return {
@@ -184,6 +248,10 @@ export async function createSandboxClient(
                 cbServer.close();
                 filePaths?.cleanup();
             }
+        },
+
+        warmUp() {
+            ensureRunning().catch(() => { /* logged by boot; next execute() retries */ });
         },
 
         shutdown() {

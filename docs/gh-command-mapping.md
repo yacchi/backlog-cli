@@ -127,7 +127,7 @@ AIエージェントが課題を作成・更新する際に必要なID解決に�
 | backlog コマンド                | gh CLI での代替手段                       | 説明          |
 |-----------------------------|-------------------------------------|-------------|
 | `backlog space`             | (なし)                                | スペース情報取得    |
-| `backlog user list`         | `gh api /users` (組織ユーザー)            | ユーザー一覧      |
+| `backlog user list`         | `gh api /users` (組織ユーザー)            | ユーザー一覧（非管理者はアクセス可能なプロジェクトのメンバーを表示） |
 | `backlog user view <id>`    | `gh api /users/:id`                 | ユーザー詳細      |
 | `backlog priority list`     | (なし、GitHubにはラベルで代替)                 | 優先度一覧       |
 | `backlog resolution list`   | (なし、GitHubには完了理由がない)                | 解決状況一覧      |
@@ -240,6 +240,7 @@ backlog issue list --json title,issueKey -q '.[].title' # Backlog
 | `--delete-last`    | `--delete-last`    | ✅ 対応                  |
 | -                  | `--edit`           | ✅ Backlog独自 (ID指定で編集) |
 | -                  | `--yes`            | ✅ Backlog独自 (確認スキップ)  |
+| `gh issue view --comments` | `comment list` (`-L/--limit` 既定20・0で全件, `--order asc\|desc` 既定desc) | ✅ Backlog独自サブコマンド (コメント一覧) |
 
 ### issue status
 
@@ -499,7 +500,7 @@ AIエージェントがBacklog CLIを使用する際のガイドです。
 | やりたいこと         | コマンド                                     |
 |----------------|------------------------------------------|
 | スペース情報を確認      | `backlog space`                          |
-| ユーザー一覧を取得      | `backlog user list`                      |
+| ユーザー一覧を取得（非管理者は所属プロジェクトのメンバー） | `backlog user list`                      |
 | ユーザー詳細を確認      | `backlog user view <id>`                 |
 | 優先度一覧を取得       | `backlog priority list`                  |
 | 解決状況一覧を取得      | `backlog resolution list`                |
@@ -567,6 +568,8 @@ backlog watching add PROJECT-123
 
 # 汎用APIリクエスト（gh api 相当）
 backlog api /api/v2/space
+backlog api GET /api/v2/space
+backlog api post /api/v2/issues -F projectId=1 -F summary=x   # METHOD は省略可（省略時は GET）
 backlog api /api/v2/issues -F "projectId[]=12345"
 
 # AI機能

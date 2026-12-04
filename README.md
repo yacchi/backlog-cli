@@ -135,6 +135,7 @@ backlog issue list --mine                 # 自分の担当課題
 backlog issue view PROJ-123 --related     # 課題と関連課題
 backlog issue create                      # 課題を作成（対話）
 backlog issue comment PROJ-123            # コメントを追加
+backlog issue comment list PROJ-123 -L 30 # コメント一覧（既定20件、0で全件）
 backlog issue close PROJ-123              # クローズ
 backlog issue list --involved @me -p all  # 担当・作成した課題をプロジェクト横断で
 backlog activity list --since 2026-12-01  # 自分のアクティビティ
@@ -209,7 +210,7 @@ MCP のツールは内部で `backlog` CLI を実行するので、CLI ででき
 | グループ | 主なサブコマンド |
 |---|---|
 | `auth` | `login` / `logout` / `status` / `me`（`whoami` でも可） |
-| `issue` | `list` / `view` / `create` / `edit` / `close` / `reopen` / `delete` / `comment` / `related` / `attachment` / `status` |
+| `issue` | `list` / `view` / `create` / `edit` / `close` / `reopen` / `delete` / `comment`（`comment list` で一覧） / `related` / `attachment` / `status` |
 | `pr` | `list` / `view` / `create` / `edit` / `comment` / `merge` / `close` / `attachment` |
 | `wiki` | `list` / `view` / `create` / `edit` / `delete` / `attachment` |
 | `document` | `list` / `tree` / `view` / `create` / `edit` / `delete` / `comment` / `tag` / `attachment` |
