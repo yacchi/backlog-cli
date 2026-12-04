@@ -22,6 +22,15 @@ func (UnimplementedHandler) AddComment(ctx context.Context, req OptAddCommentReq
 	return r, ht.ErrNotImplemented
 }
 
+// AddDocumentAttachment implements addDocumentAttachment operation.
+//
+// Add document attachment.
+//
+// POST /documents/{documentId}/attachments
+func (UnimplementedHandler) AddDocumentAttachment(ctx context.Context, req OptAddDocumentAttachmentReq, params AddDocumentAttachmentParams) (r *Attachment, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // AddDocumentTags implements addDocumentTags operation.
 //
 // Add document tags.
@@ -580,12 +589,39 @@ func (UnimplementedHandler) UpdateComment(ctx context.Context, req OptUpdateComm
 	return r, ht.ErrNotImplemented
 }
 
+// UpdateDocument implements updateDocument operation.
+//
+// Update document.
+//
+// PATCH /documents/{documentId}
+func (UnimplementedHandler) UpdateDocument(ctx context.Context, req OptUpdateDocumentReq, params UpdateDocumentParams) (r *DocumentUpdateResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateDocumentContent implements updateDocumentContent operation.
+//
+// Update document content.
+//
+// PATCH /documents/{documentId}/content
+func (UnimplementedHandler) UpdateDocumentContent(ctx context.Context, req OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (r *DocumentUpdateResult, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
 // UpdateIssue implements updateIssue operation.
 //
 // Update issue.
 //
 // PATCH /issues/{issueIdOrKey}
 func (UnimplementedHandler) UpdateIssue(ctx context.Context, req OptUpdateIssueReq, params UpdateIssueParams) (r *Issue, _ error) {
+	return r, ht.ErrNotImplemented
+}
+
+// UpdateProject implements updateProject operation.
+//
+// Update project.
+//
+// PATCH /projects/{projectIdOrKey}
+func (UnimplementedHandler) UpdateProject(ctx context.Context, req OptUpdateProjectReq, params UpdateProjectParams) (r *Project, _ error) {
 	return r, ht.ErrNotImplemented
 }
 

@@ -25,13 +25,7 @@ so --since/--until are resolved on the client side by paginating with maxId
 and filtering on each activity's "created" timestamp.
 
 Activity types (--type) accept comma-separated semantic names:
-  issue-create(1), issue-update(2), issue-comment(3), issue-delete(4),
-  wiki-create(5), wiki-update(6), wiki-delete(7), file-add(8), file-update(9),
-  file-delete(10), svn-commit(11), git-push(12), git-repo-create(13),
-  issue-bulk-update(14), project-user-add(15), project-user-remove(16),
-  notify-add(17), pr-add(18), pr-update(19), pr-comment(20), pr-delete(21),
-  milestone-add(22), milestone-update(23), milestone-delete(24),
-  group-project-add(25), group-project-remove(26)
+  %s
 
 Examples:
   # My recent issue activity in the last week
@@ -54,6 +48,7 @@ var (
 )
 
 func init() {
+	listCmd.Long = fmt.Sprintf(listCmd.Long, wrapTypeNames(TypeNames()))
 	listCmd.Flags().StringVarP(&listUser, "user", "u", "@me", "Target user (@me, user ID, userId, or display name)")
 	listCmd.Flags().StringVarP(&listType, "type", "t", strings.Join(defaultActivityTypes, ","), "Activity types (comma-separated semantic names or IDs)")
 	listCmd.Flags().StringVar(&listSince, "since", "", "Filter by created date since (YYYY-MM-DD)")
@@ -287,4 +282,26 @@ func outputTable(activities []backlog.Activity, timezone, dateTimeFormat string)
 	}
 
 	table.RenderWithColor(os.Stdout, ui.IsColorEnabled())
+}
+
+// wrapTypeNames は種別名を ", " で連結し、約76文字で折り返す（2スペースインデント）。
+func wrapTypeNames(names []string) string {
+	var b strings.Builder
+	lineLen := 0
+	for i, n := range names {
+		if i > 0 {
+			b.WriteString(",")
+			lineLen++
+			if lineLen+1+len(n) > 76 {
+				b.WriteString("\n  ")
+				lineLen = 0
+			} else {
+				b.WriteString(" ")
+				lineLen++
+			}
+		}
+		b.WriteString(n)
+		lineLen += len(n)
+	}
+	return b.String()
 }

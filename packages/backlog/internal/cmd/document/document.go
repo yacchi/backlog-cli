@@ -17,6 +17,7 @@ func init() {
 	DocumentCmd.AddCommand(treeCmd)
 	DocumentCmd.AddCommand(countCmd)
 	DocumentCmd.AddCommand(createCmd)
+	DocumentCmd.AddCommand(editCmd)
 	DocumentCmd.AddCommand(deleteCmd)
 	DocumentCmd.AddCommand(commentCmd)
 	DocumentCmd.AddCommand(tagCmd)

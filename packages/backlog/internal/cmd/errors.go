@@ -1,7 +1,6 @@
 package cmd
 
 import (
-	"errors"
 	"fmt"
 	"os"
 
@@ -26,8 +25,8 @@ func HandleError(err error) ExitCode {
 		return ExitOK
 	}
 
-	var apiErr *api.APIError
-	if errors.As(err, &apiErr) {
+	// 手書き thin client と ogen 生成クライアント双方のエラーを扱う
+	if apiErr, ok := api.AsAPIError(err); ok {
 		return handleAPIError(apiErr)
 	}
 
@@ -58,7 +57,11 @@ func handleAPIError(err *api.APIError) ExitCode {
 
 func getErrorMessage(err *api.APIError) string {
 	if len(err.Errors) > 0 {
-		return err.Errors[0].Message
+		d := err.Errors[0]
+		if d.MoreInfo != "" {
+			return d.Message + ": " + d.MoreInfo
+		}
+		return d.Message
 	}
 	return fmt.Sprintf("status %d", err.StatusCode)
 }

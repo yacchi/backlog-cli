@@ -79,6 +79,71 @@ func decodeAddCommentParams(args [1]string, argsEscaped bool, r *http.Request) (
 	return params, nil
 }
 
+// AddDocumentAttachmentParams is parameters of addDocumentAttachment operation.
+type AddDocumentAttachmentParams struct {
+	DocumentId string
+}
+
+func unpackAddDocumentAttachmentParams(packed middleware.Parameters) (params AddDocumentAttachmentParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "documentId",
+			In:   "path",
+		}
+		params.DocumentId = packed[key].(string)
+	}
+	return params
+}
+
+func decodeAddDocumentAttachmentParams(args [1]string, argsEscaped bool, r *http.Request) (params AddDocumentAttachmentParams, _ error) {
+	// Decode path: documentId.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "documentId",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.DocumentId = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "documentId",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // AddDocumentTagsParams is parameters of addDocumentTags operation.
 type AddDocumentTagsParams struct {
 	DocumentId string
@@ -2004,10 +2069,11 @@ func decodeGetDocumentTreeParams(args [0]string, argsEscaped bool, r *http.Reque
 type GetDocumentsParams struct {
 	ProjectId []int     `json:",omitempty"`
 	Keyword   OptString `json:",omitempty,omitzero"`
-	Sort      OptString `json:",omitempty,omitzero"`
-	Order     OptString `json:",omitempty,omitzero"`
-	Offset    int
-	Count     OptInt `json:",omitempty,omitzero"`
+	// Score (default), title, created, updated.
+	Sort   OptString `json:",omitempty,omitzero"`
+	Order  OptString `json:",omitempty,omitzero"`
+	Offset int
+	Count  OptInt `json:",omitempty,omitzero"`
 }
 
 func unpackGetDocumentsParams(packed middleware.Parameters) (params GetDocumentsParams) {
@@ -8288,6 +8354,136 @@ func decodeUpdateCommentParams(args [2]string, argsEscaped bool, r *http.Request
 	return params, nil
 }
 
+// UpdateDocumentParams is parameters of updateDocument operation.
+type UpdateDocumentParams struct {
+	DocumentId string
+}
+
+func unpackUpdateDocumentParams(packed middleware.Parameters) (params UpdateDocumentParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "documentId",
+			In:   "path",
+		}
+		params.DocumentId = packed[key].(string)
+	}
+	return params
+}
+
+func decodeUpdateDocumentParams(args [1]string, argsEscaped bool, r *http.Request) (params UpdateDocumentParams, _ error) {
+	// Decode path: documentId.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "documentId",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.DocumentId = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "documentId",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UpdateDocumentContentParams is parameters of updateDocumentContent operation.
+type UpdateDocumentContentParams struct {
+	DocumentId string
+}
+
+func unpackUpdateDocumentContentParams(packed middleware.Parameters) (params UpdateDocumentContentParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "documentId",
+			In:   "path",
+		}
+		params.DocumentId = packed[key].(string)
+	}
+	return params
+}
+
+func decodeUpdateDocumentContentParams(args [1]string, argsEscaped bool, r *http.Request) (params UpdateDocumentContentParams, _ error) {
+	// Decode path: documentId.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "documentId",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.DocumentId = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "documentId",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
 // UpdateIssueParams is parameters of updateIssue operation.
 type UpdateIssueParams struct {
 	IssueIdOrKey string
@@ -8346,6 +8542,71 @@ func decodeUpdateIssueParams(args [1]string, argsEscaped bool, r *http.Request) 
 	}(); err != nil {
 		return params, &ogenerrors.DecodeParamError{
 			Name: "issueIdOrKey",
+			In:   "path",
+			Err:  err,
+		}
+	}
+	return params, nil
+}
+
+// UpdateProjectParams is parameters of updateProject operation.
+type UpdateProjectParams struct {
+	ProjectIdOrKey string
+}
+
+func unpackUpdateProjectParams(packed middleware.Parameters) (params UpdateProjectParams) {
+	{
+		key := middleware.ParameterKey{
+			Name: "projectIdOrKey",
+			In:   "path",
+		}
+		params.ProjectIdOrKey = packed[key].(string)
+	}
+	return params
+}
+
+func decodeUpdateProjectParams(args [1]string, argsEscaped bool, r *http.Request) (params UpdateProjectParams, _ error) {
+	// Decode path: projectIdOrKey.
+	if err := func() error {
+		param := args[0]
+		if argsEscaped {
+			unescaped, err := url.PathUnescape(args[0])
+			if err != nil {
+				return errors.Wrap(err, "unescape path")
+			}
+			param = unescaped
+		}
+		if len(param) > 0 {
+			d := uri.NewPathDecoder(uri.PathDecoderConfig{
+				Param:   "projectIdOrKey",
+				Value:   param,
+				Style:   uri.PathStyleSimple,
+				Explode: false,
+			})
+
+			if err := func() error {
+				val, err := d.DecodeValue()
+				if err != nil {
+					return err
+				}
+
+				c, err := conv.ToString(val)
+				if err != nil {
+					return err
+				}
+
+				params.ProjectIdOrKey = c
+				return nil
+			}(); err != nil {
+				return err
+			}
+		} else {
+			return validate.ErrFieldRequired
+		}
+		return nil
+	}(); err != nil {
+		return params, &ogenerrors.DecodeParamError{
+			Name: "projectIdOrKey",
 			In:   "path",
 			Err:  err,
 		}

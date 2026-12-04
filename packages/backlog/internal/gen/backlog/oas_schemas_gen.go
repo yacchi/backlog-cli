@@ -4,6 +4,9 @@ package backlog
 
 import (
 	"io"
+
+	"github.com/go-faster/jx"
+	ht "github.com/ogen-go/ogen/http"
 )
 
 // Ref: #/components/schemas/Activity
@@ -147,6 +150,20 @@ func (s *AddCommentReq) SetContent(val string) {
 // SetNotifiedUserId sets the value of NotifiedUserId.
 func (s *AddCommentReq) SetNotifiedUserId(val []int) {
 	s.NotifiedUserId = val
+}
+
+type AddDocumentAttachmentReq struct {
+	File ht.MultipartFile `json:"file"`
+}
+
+// GetFile returns the value of File.
+func (s *AddDocumentAttachmentReq) GetFile() ht.MultipartFile {
+	return s.File
+}
+
+// SetFile sets the value of File.
+func (s *AddDocumentAttachmentReq) SetFile(val ht.MultipartFile) {
+	s.File = val
 }
 
 type AddDocumentTagsReq struct {
@@ -1122,7 +1139,7 @@ type DocumentDetail struct {
 	UpdatedUser OptNilUser    `json:"updatedUser"`
 	Updated     OptNilString  `json:"updated"`
 	Plain       OptNilString  `json:"plain"`
-	JSON        OptNilString  `json:"json"`
+	JSON        jx.Raw        `json:"json"`
 }
 
 // GetID returns the value of ID.
@@ -1186,7 +1203,7 @@ func (s *DocumentDetail) GetPlain() OptNilString {
 }
 
 // GetJSON returns the value of JSON.
-func (s *DocumentDetail) GetJSON() OptNilString {
+func (s *DocumentDetail) GetJSON() jx.Raw {
 	return s.JSON
 }
 
@@ -1251,7 +1268,7 @@ func (s *DocumentDetail) SetPlain(val OptNilString) {
 }
 
 // SetJSON sets the value of JSON.
-func (s *DocumentDetail) SetJSON(val OptNilString) {
+func (s *DocumentDetail) SetJSON(val jx.Raw) {
 	s.JSON = val
 }
 
@@ -1364,6 +1381,131 @@ func (s *DocumentTreeNode) SetEmoji(val OptNilString) {
 // SetChildren sets the value of Children.
 func (s *DocumentTreeNode) SetChildren(val []DocumentTreeNode) {
 	s.Children = val
+}
+
+// Ref: #/components/schemas/DocumentUpdateResult
+type DocumentUpdateResult struct {
+	ID            OptString    `json:"id"`
+	ProjectId     OptInt       `json:"projectId"`
+	Title         OptString    `json:"title"`
+	JSON          jx.Raw       `json:"json"`
+	Plain         OptNilString `json:"plain"`
+	StatusId      OptInt       `json:"statusId"`
+	Emoji         OptNilString `json:"emoji"`
+	CreatedUserId OptInt       `json:"createdUserId"`
+	Created       OptString    `json:"created"`
+	UpdatedUserId OptInt       `json:"updatedUserId"`
+	Updated       OptNilString `json:"updated"`
+}
+
+// GetID returns the value of ID.
+func (s *DocumentUpdateResult) GetID() OptString {
+	return s.ID
+}
+
+// GetProjectId returns the value of ProjectId.
+func (s *DocumentUpdateResult) GetProjectId() OptInt {
+	return s.ProjectId
+}
+
+// GetTitle returns the value of Title.
+func (s *DocumentUpdateResult) GetTitle() OptString {
+	return s.Title
+}
+
+// GetJSON returns the value of JSON.
+func (s *DocumentUpdateResult) GetJSON() jx.Raw {
+	return s.JSON
+}
+
+// GetPlain returns the value of Plain.
+func (s *DocumentUpdateResult) GetPlain() OptNilString {
+	return s.Plain
+}
+
+// GetStatusId returns the value of StatusId.
+func (s *DocumentUpdateResult) GetStatusId() OptInt {
+	return s.StatusId
+}
+
+// GetEmoji returns the value of Emoji.
+func (s *DocumentUpdateResult) GetEmoji() OptNilString {
+	return s.Emoji
+}
+
+// GetCreatedUserId returns the value of CreatedUserId.
+func (s *DocumentUpdateResult) GetCreatedUserId() OptInt {
+	return s.CreatedUserId
+}
+
+// GetCreated returns the value of Created.
+func (s *DocumentUpdateResult) GetCreated() OptString {
+	return s.Created
+}
+
+// GetUpdatedUserId returns the value of UpdatedUserId.
+func (s *DocumentUpdateResult) GetUpdatedUserId() OptInt {
+	return s.UpdatedUserId
+}
+
+// GetUpdated returns the value of Updated.
+func (s *DocumentUpdateResult) GetUpdated() OptNilString {
+	return s.Updated
+}
+
+// SetID sets the value of ID.
+func (s *DocumentUpdateResult) SetID(val OptString) {
+	s.ID = val
+}
+
+// SetProjectId sets the value of ProjectId.
+func (s *DocumentUpdateResult) SetProjectId(val OptInt) {
+	s.ProjectId = val
+}
+
+// SetTitle sets the value of Title.
+func (s *DocumentUpdateResult) SetTitle(val OptString) {
+	s.Title = val
+}
+
+// SetJSON sets the value of JSON.
+func (s *DocumentUpdateResult) SetJSON(val jx.Raw) {
+	s.JSON = val
+}
+
+// SetPlain sets the value of Plain.
+func (s *DocumentUpdateResult) SetPlain(val OptNilString) {
+	s.Plain = val
+}
+
+// SetStatusId sets the value of StatusId.
+func (s *DocumentUpdateResult) SetStatusId(val OptInt) {
+	s.StatusId = val
+}
+
+// SetEmoji sets the value of Emoji.
+func (s *DocumentUpdateResult) SetEmoji(val OptNilString) {
+	s.Emoji = val
+}
+
+// SetCreatedUserId sets the value of CreatedUserId.
+func (s *DocumentUpdateResult) SetCreatedUserId(val OptInt) {
+	s.CreatedUserId = val
+}
+
+// SetCreated sets the value of Created.
+func (s *DocumentUpdateResult) SetCreated(val OptString) {
+	s.Created = val
+}
+
+// SetUpdatedUserId sets the value of UpdatedUserId.
+func (s *DocumentUpdateResult) SetUpdatedUserId(val OptInt) {
+	s.UpdatedUserId = val
+}
+
+// SetUpdated sets the value of Updated.
+func (s *DocumentUpdateResult) SetUpdated(val OptNilString) {
+	s.Updated = val
 }
 
 type DownloadDocumentAttachmentOK struct {
@@ -1988,6 +2130,52 @@ func (o OptAddCommentReq) Get() (v AddCommentReq, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptAddCommentReq) Or(d AddCommentReq) AddCommentReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptAddDocumentAttachmentReq returns new OptAddDocumentAttachmentReq with value set to v.
+func NewOptAddDocumentAttachmentReq(v AddDocumentAttachmentReq) OptAddDocumentAttachmentReq {
+	return OptAddDocumentAttachmentReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptAddDocumentAttachmentReq is optional AddDocumentAttachmentReq.
+type OptAddDocumentAttachmentReq struct {
+	Value AddDocumentAttachmentReq
+	Set   bool
+}
+
+// IsSet returns true if OptAddDocumentAttachmentReq was set.
+func (o OptAddDocumentAttachmentReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptAddDocumentAttachmentReq) Reset() {
+	var v AddDocumentAttachmentReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptAddDocumentAttachmentReq) SetTo(v AddDocumentAttachmentReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptAddDocumentAttachmentReq) Get() (v AddDocumentAttachmentReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptAddDocumentAttachmentReq) Or(d AddDocumentAttachmentReq) AddDocumentAttachmentReq {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -3481,6 +3669,98 @@ func (o OptUpdateCommentReq) Or(d UpdateCommentReq) UpdateCommentReq {
 	return d
 }
 
+// NewOptUpdateDocumentContentReq returns new OptUpdateDocumentContentReq with value set to v.
+func NewOptUpdateDocumentContentReq(v UpdateDocumentContentReq) OptUpdateDocumentContentReq {
+	return OptUpdateDocumentContentReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUpdateDocumentContentReq is optional UpdateDocumentContentReq.
+type OptUpdateDocumentContentReq struct {
+	Value UpdateDocumentContentReq
+	Set   bool
+}
+
+// IsSet returns true if OptUpdateDocumentContentReq was set.
+func (o OptUpdateDocumentContentReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUpdateDocumentContentReq) Reset() {
+	var v UpdateDocumentContentReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUpdateDocumentContentReq) SetTo(v UpdateDocumentContentReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUpdateDocumentContentReq) Get() (v UpdateDocumentContentReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUpdateDocumentContentReq) Or(d UpdateDocumentContentReq) UpdateDocumentContentReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptUpdateDocumentReq returns new OptUpdateDocumentReq with value set to v.
+func NewOptUpdateDocumentReq(v UpdateDocumentReq) OptUpdateDocumentReq {
+	return OptUpdateDocumentReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUpdateDocumentReq is optional UpdateDocumentReq.
+type OptUpdateDocumentReq struct {
+	Value UpdateDocumentReq
+	Set   bool
+}
+
+// IsSet returns true if OptUpdateDocumentReq was set.
+func (o OptUpdateDocumentReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUpdateDocumentReq) Reset() {
+	var v UpdateDocumentReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUpdateDocumentReq) SetTo(v UpdateDocumentReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUpdateDocumentReq) Get() (v UpdateDocumentReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUpdateDocumentReq) Or(d UpdateDocumentReq) UpdateDocumentReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
 // NewOptUpdateIssueReq returns new OptUpdateIssueReq with value set to v.
 func NewOptUpdateIssueReq(v UpdateIssueReq) OptUpdateIssueReq {
 	return OptUpdateIssueReq{
@@ -3521,6 +3801,52 @@ func (o OptUpdateIssueReq) Get() (v UpdateIssueReq, ok bool) {
 
 // Or returns value if set, or given parameter if does not.
 func (o OptUpdateIssueReq) Or(d UpdateIssueReq) UpdateIssueReq {
+	if v, ok := o.Get(); ok {
+		return v
+	}
+	return d
+}
+
+// NewOptUpdateProjectReq returns new OptUpdateProjectReq with value set to v.
+func NewOptUpdateProjectReq(v UpdateProjectReq) OptUpdateProjectReq {
+	return OptUpdateProjectReq{
+		Value: v,
+		Set:   true,
+	}
+}
+
+// OptUpdateProjectReq is optional UpdateProjectReq.
+type OptUpdateProjectReq struct {
+	Value UpdateProjectReq
+	Set   bool
+}
+
+// IsSet returns true if OptUpdateProjectReq was set.
+func (o OptUpdateProjectReq) IsSet() bool { return o.Set }
+
+// Reset unsets value.
+func (o *OptUpdateProjectReq) Reset() {
+	var v UpdateProjectReq
+	o.Value = v
+	o.Set = false
+}
+
+// SetTo sets value to v.
+func (o *OptUpdateProjectReq) SetTo(v UpdateProjectReq) {
+	o.Set = true
+	o.Value = v
+}
+
+// Get returns value and boolean that denotes whether value was set.
+func (o OptUpdateProjectReq) Get() (v UpdateProjectReq, ok bool) {
+	if !o.Set {
+		return v, false
+	}
+	return o.Value, true
+}
+
+// Or returns value if set, or given parameter if does not.
+func (o OptUpdateProjectReq) Or(d UpdateProjectReq) UpdateProjectReq {
 	if v, ok := o.Get(); ok {
 		return v
 	}
@@ -3688,6 +4014,10 @@ type Project struct {
 	Archived                          OptBool   `json:"archived"`
 	DisplayOrder                      OptInt    `json:"displayOrder"`
 	UseDevAttributes                  OptBool   `json:"useDevAttributes"`
+	GrandchildIssueEnabled            OptBool   `json:"grandchildIssueEnabled"`
+	UseDocument                       OptBool   `json:"useDocument"`
+	UseSubversion                     OptBool   `json:"useSubversion"`
+	UseGit                            OptBool   `json:"useGit"`
 }
 
 // GetID returns the value of ID.
@@ -3765,6 +4095,26 @@ func (s *Project) GetUseDevAttributes() OptBool {
 	return s.UseDevAttributes
 }
 
+// GetGrandchildIssueEnabled returns the value of GrandchildIssueEnabled.
+func (s *Project) GetGrandchildIssueEnabled() OptBool {
+	return s.GrandchildIssueEnabled
+}
+
+// GetUseDocument returns the value of UseDocument.
+func (s *Project) GetUseDocument() OptBool {
+	return s.UseDocument
+}
+
+// GetUseSubversion returns the value of UseSubversion.
+func (s *Project) GetUseSubversion() OptBool {
+	return s.UseSubversion
+}
+
+// GetUseGit returns the value of UseGit.
+func (s *Project) GetUseGit() OptBool {
+	return s.UseGit
+}
+
 // SetID sets the value of ID.
 func (s *Project) SetID(val OptInt) {
 	s.ID = val
@@ -3838,6 +4188,26 @@ func (s *Project) SetDisplayOrder(val OptInt) {
 // SetUseDevAttributes sets the value of UseDevAttributes.
 func (s *Project) SetUseDevAttributes(val OptBool) {
 	s.UseDevAttributes = val
+}
+
+// SetGrandchildIssueEnabled sets the value of GrandchildIssueEnabled.
+func (s *Project) SetGrandchildIssueEnabled(val OptBool) {
+	s.GrandchildIssueEnabled = val
+}
+
+// SetUseDocument sets the value of UseDocument.
+func (s *Project) SetUseDocument(val OptBool) {
+	s.UseDocument = val
+}
+
+// SetUseSubversion sets the value of UseSubversion.
+func (s *Project) SetUseSubversion(val OptBool) {
+	s.UseSubversion = val
+}
+
+// SetUseGit sets the value of UseGit.
+func (s *Project) SetUseGit(val OptBool) {
+	s.UseGit = val
 }
 
 // Ref: #/components/schemas/PullRequest
@@ -4917,6 +5287,45 @@ func (s *UpdateCommentReq) SetContent(val OptString) {
 	s.Content = val
 }
 
+type UpdateDocumentContentReq struct {
+	Content string `json:"content"`
+}
+
+// GetContent returns the value of Content.
+func (s *UpdateDocumentContentReq) GetContent() string {
+	return s.Content
+}
+
+// SetContent sets the value of Content.
+func (s *UpdateDocumentContentReq) SetContent(val string) {
+	s.Content = val
+}
+
+type UpdateDocumentReq struct {
+	Title OptString `json:"title"`
+	Emoji OptString `json:"emoji"`
+}
+
+// GetTitle returns the value of Title.
+func (s *UpdateDocumentReq) GetTitle() OptString {
+	return s.Title
+}
+
+// GetEmoji returns the value of Emoji.
+func (s *UpdateDocumentReq) GetEmoji() OptString {
+	return s.Emoji
+}
+
+// SetTitle sets the value of Title.
+func (s *UpdateDocumentReq) SetTitle(val OptString) {
+	s.Title = val
+}
+
+// SetEmoji sets the value of Emoji.
+func (s *UpdateDocumentReq) SetEmoji(val OptString) {
+	s.Emoji = val
+}
+
 type UpdateIssueReq struct {
 	Summary        OptString  `json:"summary"`
 	Description    OptString  `json:"description"`
@@ -5094,6 +5503,196 @@ func (s *UpdateIssueReq) SetComment(val OptString) {
 // SetAttachmentId sets the value of AttachmentId.
 func (s *UpdateIssueReq) SetAttachmentId(val []int) {
 	s.AttachmentId = val
+}
+
+type UpdateProjectReq struct {
+	Name                              OptString `json:"name"`
+	Key                               OptString `json:"key"`
+	ChartEnabled                      OptBool   `json:"chartEnabled"`
+	UseResolvedForChart               OptBool   `json:"useResolvedForChart"`
+	SubtaskingEnabled                 OptBool   `json:"subtaskingEnabled"`
+	GrandchildIssueEnabled            OptBool   `json:"grandchildIssueEnabled"`
+	ProjectLeaderCanEditProjectLeader OptBool   `json:"projectLeaderCanEditProjectLeader"`
+	UseWiki                           OptBool   `json:"useWiki"`
+	UseDocument                       OptBool   `json:"useDocument"`
+	UseFileSharing                    OptBool   `json:"useFileSharing"`
+	UseWikiTreeView                   OptBool   `json:"useWikiTreeView"`
+	UseSubversion                     OptBool   `json:"useSubversion"`
+	UseGit                            OptBool   `json:"useGit"`
+	UseOriginalImageSizeAtWiki        OptBool   `json:"useOriginalImageSizeAtWiki"`
+	TextFormattingRule                OptString `json:"textFormattingRule"`
+	Archived                          OptBool   `json:"archived"`
+	UseDevAttributes                  OptBool   `json:"useDevAttributes"`
+}
+
+// GetName returns the value of Name.
+func (s *UpdateProjectReq) GetName() OptString {
+	return s.Name
+}
+
+// GetKey returns the value of Key.
+func (s *UpdateProjectReq) GetKey() OptString {
+	return s.Key
+}
+
+// GetChartEnabled returns the value of ChartEnabled.
+func (s *UpdateProjectReq) GetChartEnabled() OptBool {
+	return s.ChartEnabled
+}
+
+// GetUseResolvedForChart returns the value of UseResolvedForChart.
+func (s *UpdateProjectReq) GetUseResolvedForChart() OptBool {
+	return s.UseResolvedForChart
+}
+
+// GetSubtaskingEnabled returns the value of SubtaskingEnabled.
+func (s *UpdateProjectReq) GetSubtaskingEnabled() OptBool {
+	return s.SubtaskingEnabled
+}
+
+// GetGrandchildIssueEnabled returns the value of GrandchildIssueEnabled.
+func (s *UpdateProjectReq) GetGrandchildIssueEnabled() OptBool {
+	return s.GrandchildIssueEnabled
+}
+
+// GetProjectLeaderCanEditProjectLeader returns the value of ProjectLeaderCanEditProjectLeader.
+func (s *UpdateProjectReq) GetProjectLeaderCanEditProjectLeader() OptBool {
+	return s.ProjectLeaderCanEditProjectLeader
+}
+
+// GetUseWiki returns the value of UseWiki.
+func (s *UpdateProjectReq) GetUseWiki() OptBool {
+	return s.UseWiki
+}
+
+// GetUseDocument returns the value of UseDocument.
+func (s *UpdateProjectReq) GetUseDocument() OptBool {
+	return s.UseDocument
+}
+
+// GetUseFileSharing returns the value of UseFileSharing.
+func (s *UpdateProjectReq) GetUseFileSharing() OptBool {
+	return s.UseFileSharing
+}
+
+// GetUseWikiTreeView returns the value of UseWikiTreeView.
+func (s *UpdateProjectReq) GetUseWikiTreeView() OptBool {
+	return s.UseWikiTreeView
+}
+
+// GetUseSubversion returns the value of UseSubversion.
+func (s *UpdateProjectReq) GetUseSubversion() OptBool {
+	return s.UseSubversion
+}
+
+// GetUseGit returns the value of UseGit.
+func (s *UpdateProjectReq) GetUseGit() OptBool {
+	return s.UseGit
+}
+
+// GetUseOriginalImageSizeAtWiki returns the value of UseOriginalImageSizeAtWiki.
+func (s *UpdateProjectReq) GetUseOriginalImageSizeAtWiki() OptBool {
+	return s.UseOriginalImageSizeAtWiki
+}
+
+// GetTextFormattingRule returns the value of TextFormattingRule.
+func (s *UpdateProjectReq) GetTextFormattingRule() OptString {
+	return s.TextFormattingRule
+}
+
+// GetArchived returns the value of Archived.
+func (s *UpdateProjectReq) GetArchived() OptBool {
+	return s.Archived
+}
+
+// GetUseDevAttributes returns the value of UseDevAttributes.
+func (s *UpdateProjectReq) GetUseDevAttributes() OptBool {
+	return s.UseDevAttributes
+}
+
+// SetName sets the value of Name.
+func (s *UpdateProjectReq) SetName(val OptString) {
+	s.Name = val
+}
+
+// SetKey sets the value of Key.
+func (s *UpdateProjectReq) SetKey(val OptString) {
+	s.Key = val
+}
+
+// SetChartEnabled sets the value of ChartEnabled.
+func (s *UpdateProjectReq) SetChartEnabled(val OptBool) {
+	s.ChartEnabled = val
+}
+
+// SetUseResolvedForChart sets the value of UseResolvedForChart.
+func (s *UpdateProjectReq) SetUseResolvedForChart(val OptBool) {
+	s.UseResolvedForChart = val
+}
+
+// SetSubtaskingEnabled sets the value of SubtaskingEnabled.
+func (s *UpdateProjectReq) SetSubtaskingEnabled(val OptBool) {
+	s.SubtaskingEnabled = val
+}
+
+// SetGrandchildIssueEnabled sets the value of GrandchildIssueEnabled.
+func (s *UpdateProjectReq) SetGrandchildIssueEnabled(val OptBool) {
+	s.GrandchildIssueEnabled = val
+}
+
+// SetProjectLeaderCanEditProjectLeader sets the value of ProjectLeaderCanEditProjectLeader.
+func (s *UpdateProjectReq) SetProjectLeaderCanEditProjectLeader(val OptBool) {
+	s.ProjectLeaderCanEditProjectLeader = val
+}
+
+// SetUseWiki sets the value of UseWiki.
+func (s *UpdateProjectReq) SetUseWiki(val OptBool) {
+	s.UseWiki = val
+}
+
+// SetUseDocument sets the value of UseDocument.
+func (s *UpdateProjectReq) SetUseDocument(val OptBool) {
+	s.UseDocument = val
+}
+
+// SetUseFileSharing sets the value of UseFileSharing.
+func (s *UpdateProjectReq) SetUseFileSharing(val OptBool) {
+	s.UseFileSharing = val
+}
+
+// SetUseWikiTreeView sets the value of UseWikiTreeView.
+func (s *UpdateProjectReq) SetUseWikiTreeView(val OptBool) {
+	s.UseWikiTreeView = val
+}
+
+// SetUseSubversion sets the value of UseSubversion.
+func (s *UpdateProjectReq) SetUseSubversion(val OptBool) {
+	s.UseSubversion = val
+}
+
+// SetUseGit sets the value of UseGit.
+func (s *UpdateProjectReq) SetUseGit(val OptBool) {
+	s.UseGit = val
+}
+
+// SetUseOriginalImageSizeAtWiki sets the value of UseOriginalImageSizeAtWiki.
+func (s *UpdateProjectReq) SetUseOriginalImageSizeAtWiki(val OptBool) {
+	s.UseOriginalImageSizeAtWiki = val
+}
+
+// SetTextFormattingRule sets the value of TextFormattingRule.
+func (s *UpdateProjectReq) SetTextFormattingRule(val OptString) {
+	s.TextFormattingRule = val
+}
+
+// SetArchived sets the value of Archived.
+func (s *UpdateProjectReq) SetArchived(val OptBool) {
+	s.Archived = val
+}
+
+// SetUseDevAttributes sets the value of UseDevAttributes.
+func (s *UpdateProjectReq) SetUseDevAttributes(val OptBool) {
+	s.UseDevAttributes = val
 }
 
 type UpdateWikiReq struct {

@@ -29,7 +29,16 @@
 ## APIクライアント
 
 - `packages/backlog/internal/api/*`: CLIのユースケース層（Backlog API呼び出し、リトライ/エラー整形など）
-- `packages/backlog/internal/backlog/*`: OpenAPI から `ogen` で生成されたクライアント/型
+- `packages/backlog/internal/gen/backlog/*`: OpenAPI から `ogen` で生成されたクライアント/型
+- 手書き thin client のエラーは `*api.APIError` となる。ogen クライアントは非 2xx に対して
+  `*validate.UnexpectedStatusCodeError` を返すが、`api.AsAPIError(err) (*APIError, bool)` が
+  Backlog のエラー JSON をパースして `*APIError` に変換する。ogen は先にレスポンスボディを閉じるため、
+  `NewClient` は `c.httpClient` をラップして非 2xx のボディをメモリにバッファする（最大 1 MiB）。
+  2xx のレスポンス（ダウンロード等）には手を加えない。
+- `APIError.Error()` は `Backlog API error: <Message> (code: <Code>)` で、`moreInfo` が空でなければ
+  末尾に `: <MoreInfo>` が付く。
+- `HandleError`（`internal/cmd/errors.go`）は `AsAPIError` を使い、401/403/404/429 の扱いと終了コードを維持する。
+  `moreInfo` がある場合はメッセージを `<Message>: <MoreInfo>`、ない場合は `<Message>` として表示する。
 
 ## 出力/UI
 

@@ -93,6 +93,14 @@ components:
           type: integer
         useDevAttributes:
           type: boolean
+        grandchildIssueEnabled:
+          type: boolean
+        useDocument:
+          type: boolean
+        useSubversion:
+          type: boolean
+        useGit:
+          type: boolean
 
     IssueType:
       type: object
@@ -642,9 +650,36 @@ components:
             plain:
               type: string
               nullable: true
-            json:
-              type: string
-              nullable: true
+            # 実 API は ProseMirror doc のオブジェクト（または null）を返すため型付けしない
+            json: {}
+
+    DocumentUpdateResult:
+      type: object
+      properties:
+        id:
+          type: string
+        projectId:
+          type: integer
+        title:
+          type: string
+        json: {}
+        plain:
+          type: string
+          nullable: true
+        statusId:
+          type: integer
+        emoji:
+          type: string
+          nullable: true
+        createdUserId:
+          type: integer
+        created:
+          type: string
+        updatedUserId:
+          type: integer
+        updated:
+          type: string
+          nullable: true
 
     DocumentTreeNode:
       type: object
@@ -892,6 +927,62 @@ paths:
           required: true
           schema:
             type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Project'
+    patch:
+      operationId: updateProject
+      summary: Update project
+      parameters:
+        - name: projectIdOrKey
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                key:
+                  type: string
+                chartEnabled:
+                  type: boolean
+                useResolvedForChart:
+                  type: boolean
+                subtaskingEnabled:
+                  type: boolean
+                grandchildIssueEnabled:
+                  type: boolean
+                projectLeaderCanEditProjectLeader:
+                  type: boolean
+                useWiki:
+                  type: boolean
+                useDocument:
+                  type: boolean
+                useFileSharing:
+                  type: boolean
+                useWikiTreeView:
+                  type: boolean
+                useSubversion:
+                  type: boolean
+                useGit:
+                  type: boolean
+                useOriginalImageSizeAtWiki:
+                  type: boolean
+                textFormattingRule:
+                  type: string
+                archived:
+                  type: boolean
+                useDevAttributes:
+                  type: boolean
       responses:
         '200':
           description: Successful response
@@ -2004,6 +2095,7 @@ paths:
             type: string
         - name: sort
           in: query
+          description: "score (default), title, created, updated"
           schema:
             type: string
         - name: order
@@ -2131,6 +2223,60 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Document'
+    patch:
+      operationId: updateDocument
+      summary: Update document
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                emoji:
+                  type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUpdateResult'
+
+  /documents/{documentId}/content:
+    patch:
+      operationId: updateDocumentContent
+      summary: Update document content
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          application/x-www-form-urlencoded:
+            schema:
+              type: object
+              required:
+                - content
+              properties:
+                content:
+                  type: string
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DocumentUpdateResult'
 
   /documents/{documentId}/comments:
     get:
@@ -2209,6 +2355,35 @@ paths:
                 type: array
                 items:
                   $ref: '#/components/schemas/DocumentTag'
+
+  /documents/{documentId}/attachments:
+    post:
+      operationId: addDocumentAttachment
+      summary: Add document attachment
+      parameters:
+        - name: documentId
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - file
+              properties:
+                file:
+                  type: string
+                  format: binary
+      responses:
+        '200':
+          description: Successful response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Attachment'
 
   /documents/{documentId}/attachments/{attachmentId}:
     get:

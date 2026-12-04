@@ -168,13 +168,31 @@ func formatReason(reasonID int) string {
 	case 2:
 		return ui.Blue("Commented")
 	case 3:
-		return ui.Yellow("Updated")
+		return ui.Yellow("Issue added")
 	case 4:
-		return ui.Cyan("Mentioned")
+		return ui.Yellow("Issue updated")
 	case 5:
-		return ui.Blue("Watching")
+		return ui.Gray("File added")
+	case 6:
+		return ui.Gray("Project user added")
+	case 9:
+		return ui.Gray("Other")
+	case 10:
+		return ui.Green("PR assigned")
+	case 11:
+		return ui.Blue("PR commented")
+	case 12:
+		return ui.Yellow("PR added")
+	case 13:
+		return ui.Yellow("PR updated")
+	case 14:
+		return ui.Blue("Document commented")
+	case 15:
+		return ui.Blue("Document comment replied")
+	case 17:
+		return ui.Cyan("Document mention")
 	default:
-		return "Notification"
+		return ui.Gray("Notification")
 	}
 }
 

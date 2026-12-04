@@ -8,7 +8,7 @@ import (
 )
 
 // activityType はアクティビティ種別のセマンティック名と Backlog の activityTypeId の対応。
-// Backlog のアクティビティタイプ表 (type 1-26) に準拠する。
+// Backlog のアクティビティタイプ表 (type 1-51 (27-33 は未割り当て)) に準拠する。
 type activityType struct {
 	Name string
 	ID   int
@@ -42,7 +42,36 @@ var activityTypes = []activityType{
 	{"milestone-delete", 24},
 	{"group-project-add", 25},
 	{"group-project-remove", 26},
+	{"status-delete", 34},
+	{"issue-bulk-date-update", 35},
+	{"document-create", 36},
+	{"document-delete", 37},
+	{"document-title-update", 38},
+	{"document-update", 39},
+	{"document-comment", 40},
+	{"document-comment-update", 41},
+	{"document-comment-delete", 42},
+	{"document-comment-reply", 43},
+	{"document-comment-reply-update", 44},
+	{"document-comment-reply-delete", 45},
+	{"document-attachment-add", 46},
+	{"issue-bulk-create", 47},
+	{"document-bulk-create", 48},
+	{"document-mention", 49},
+	{"related-issue-add", 50},
+	{"related-issue-remove", 51},
 }
+
+// maxActivityTypeID は activityTypes の最大 ID（数値指定の上限）。
+var maxActivityTypeID = func() int {
+	max := 0
+	for _, t := range activityTypes {
+		if t.ID > max {
+			max = t.ID
+		}
+	}
+	return max
+}()
 
 var (
 	nameToID = func() map[string]int {
@@ -77,7 +106,7 @@ func ParseTypes(csv string) ([]int, error) {
 		id, ok := nameToID[name]
 		if !ok {
 			// 数値 ID も許容する
-			if n, err := strconv.Atoi(name); err == nil && n >= 1 && n <= 26 {
+			if n, err := strconv.Atoi(name); err == nil && n >= 1 && n <= maxActivityTypeID {
 				id = n
 			} else {
 				return nil, fmt.Errorf("unknown activity type %q (see 'backlog activity list --help' for valid names)", name)

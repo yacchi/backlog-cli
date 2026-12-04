@@ -1,9 +1,14 @@
 package api
 
 import (
+	"bytes"
 	"context"
+	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+
+	ht "github.com/ogen-go/ogen/http"
 
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/gen/backlog"
 )
@@ -26,8 +31,31 @@ type Document struct {
 // DocumentDetail はコンテンツ本文を含むドキュメント詳細
 type DocumentDetail struct {
 	Document
-	Plain string `json:"plain"`
-	JSON  string `json:"json"`
+	Plain string          `json:"plain"`
+	JSON  json.RawMessage `json:"json,omitempty"` // ProseMirror doc。応答が null/欠落なら nil
+}
+
+// UpdatedDocument は PATCH /documents/{documentId} および /documents/{documentId}/content のレスポンス。
+// タグ・添付・ユーザーオブジェクトは含まれない（ユーザーは ID のみ）。
+type UpdatedDocument struct {
+	ID            string          `json:"id"`
+	ProjectID     int             `json:"projectId"`
+	Title         string          `json:"title"`
+	Emoji         string          `json:"emoji"`
+	StatusID      int             `json:"statusId"`
+	Plain         string          `json:"plain"`
+	JSON          json.RawMessage `json:"json,omitempty"` // ProseMirror doc。応答が null/欠落なら nil
+	CreatedUserID int             `json:"createdUserId"`
+	Created       string          `json:"created"`
+	UpdatedUserID int             `json:"updatedUserId"`
+	Updated       string          `json:"updated"`
+}
+
+// UpdateDocumentInput はタイトル・絵文字更新の入力。
+// nil のフィールドは送信しない。空文字へのポインタは空文字を送信する（タイトルを空に / 絵文字を外す）。
+type UpdateDocumentInput struct {
+	Title *string
+	Emoji *string
 }
 
 // DocumentTag はドキュメントタグ
@@ -179,8 +207,33 @@ func convertDocumentDetail(d *backlog.DocumentDetail) *DocumentDetail {
 	return &DocumentDetail{
 		Document: base,
 		Plain:    d.Plain.Value,
-		JSON:     d.JSON.Value,
+		JSON:     copyDocumentJSON(d.JSON),
 	}
+}
+
+// copyDocumentJSON は ProseMirror doc の生 JSON を複製する。null や欠落の場合は nil を返す。
+func copyDocumentJSON(raw []byte) json.RawMessage {
+	if trimmed := bytes.TrimSpace(raw); len(trimmed) == 0 || string(trimmed) == "null" {
+		return nil
+	}
+	return json.RawMessage(append([]byte(nil), raw...))
+}
+
+func convertUpdatedDocument(r *backlog.DocumentUpdateResult) *UpdatedDocument {
+	doc := &UpdatedDocument{
+		ID:            r.ID.Or(""),
+		ProjectID:     r.ProjectId.Or(0),
+		Title:         r.Title.Or(""),
+		Emoji:         r.Emoji.Value,
+		StatusID:      r.StatusId.Or(0),
+		Plain:         r.Plain.Value,
+		CreatedUserID: r.CreatedUserId.Or(0),
+		Created:       r.Created.Or(""),
+		UpdatedUserID: r.UpdatedUserId.Or(0),
+		Updated:       r.Updated.Value,
+		JSON:          copyDocumentJSON(r.JSON),
+	}
+	return doc
 }
 
 func convertDocumentTreeNode(n backlog.DocumentTreeNode) DocumentTreeNode {
@@ -337,6 +390,80 @@ func (c *Client) DeleteDocument(ctx context.Context, documentID string) (*Docume
 
 	doc := convertDocument(*res)
 	return &doc, nil
+}
+
+// UpdateDocument はドキュメントのタイトルと絵文字を更新する（PATCH /documents/{documentId}）。本文は変わらない。
+func (c *Client) UpdateDocument(ctx context.Context, documentID string, input *UpdateDocumentInput) (*UpdatedDocument, error) {
+	if input == nil || (input.Title == nil && input.Emoji == nil) {
+		return nil, errors.New("title or emoji is required")
+	}
+
+	req := backlog.OptUpdateDocumentReq{
+		Set:   true,
+		Value: backlog.UpdateDocumentReq{},
+	}
+	if input.Title != nil {
+		req.Value.Title = backlog.NewOptString(*input.Title)
+	}
+	if input.Emoji != nil {
+		req.Value.Emoji = backlog.NewOptString(*input.Emoji)
+	}
+
+	res, err := c.backlogClient.UpdateDocument(ctx, req, backlog.UpdateDocumentParams{
+		DocumentId: documentID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	c.invalidateDocumentCache(documentID)
+
+	return convertUpdatedDocument(res), nil
+}
+
+// UpdateDocumentContent はドキュメント本文を Markdown で置き換える（PATCH /documents/{documentId}/content）。
+// 損失なく変換できない Markdown は API が拒否し、理由は APIError の MoreInfo に入る。
+func (c *Client) UpdateDocumentContent(ctx context.Context, documentID, content string) (*UpdatedDocument, error) {
+	req := backlog.OptUpdateDocumentContentReq{
+		Set: true,
+		Value: backlog.UpdateDocumentContentReq{
+			Content: content,
+		},
+	}
+
+	res, err := c.backlogClient.UpdateDocumentContent(ctx, req, backlog.UpdateDocumentContentParams{
+		DocumentId: documentID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	c.invalidateDocumentCache(documentID)
+
+	return convertUpdatedDocument(res), nil
+}
+
+// UploadDocumentAttachment はファイルをドキュメントに直接添付する（POST /documents/{documentId}/attachments,
+// multipart/form-data の file フィールド。事前の /space/attachment は不要）。
+func (c *Client) UploadDocumentAttachment(ctx context.Context, documentID, filename string, r io.Reader) (*Attachment, error) {
+	req := backlog.OptAddDocumentAttachmentReq{
+		Set: true,
+		Value: backlog.AddDocumentAttachmentReq{
+			File: ht.MultipartFile{Name: filename, File: r},
+		},
+	}
+
+	res, err := c.backlogClient.AddDocumentAttachment(ctx, req, backlog.AddDocumentAttachmentParams{
+		DocumentId: documentID,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	c.invalidateDocumentCache(documentID)
+
+	att := convertAttachment(*res)
+	return &att, nil
 }
 
 func (c *Client) invalidateDocumentCache(documentID string) {

@@ -156,8 +156,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							s.handleGetDocumentRequest([1]string{
 								args[0],
 							}, elemIsEscaped, w, r)
+						case "PATCH":
+							s.handleUpdateDocumentRequest([1]string{
+								args[0],
+							}, elemIsEscaped, w, r)
 						default:
-							s.notAllowed(w, r, "DELETE,GET")
+							s.notAllowed(w, r, "DELETE,GET,PATCH")
 						}
 
 						return
@@ -175,58 +179,117 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 							break
 						}
 						switch elem[0] {
-						case 'a': // Prefix: "attachments/"
+						case 'a': // Prefix: "attachments"
 
-							if l := len("attachments/"); len(elem) >= l && elem[0:l] == "attachments/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "attachmentId"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch r.Method {
-								case "GET":
-									s.handleDownloadDocumentAttachmentRequest([2]string{
-										args[0],
-										args[1],
-									}, elemIsEscaped, w, r)
-								default:
-									s.notAllowed(w, r, "GET")
-								}
-
-								return
-							}
-
-						case 'c': // Prefix: "comments"
-
-							if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+							if l := len("attachments"); len(elem) >= l && elem[0:l] == "attachments" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
 								switch r.Method {
-								case "GET":
-									s.handleGetDocumentCommentsRequest([1]string{
+								case "POST":
+									s.handleAddDocumentAttachmentRequest([1]string{
 										args[0],
 									}, elemIsEscaped, w, r)
 								default:
-									s.notAllowed(w, r, "GET")
+									s.notAllowed(w, r, "POST")
 								}
 
 								return
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "attachmentId"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleDownloadDocumentAttachmentRequest([2]string{
+											args[0],
+											args[1],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, "GET")
+									}
+
+									return
+								}
+
+							}
+
+						case 'c': // Prefix: "co"
+
+							if l := len("co"); len(elem) >= l && elem[0:l] == "co" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								break
+							}
+							switch elem[0] {
+							case 'm': // Prefix: "mments"
+
+								if l := len("mments"); len(elem) >= l && elem[0:l] == "mments" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "GET":
+										s.handleGetDocumentCommentsRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, "GET")
+									}
+
+									return
+								}
+
+							case 'n': // Prefix: "ntent"
+
+								if l := len("ntent"); len(elem) >= l && elem[0:l] == "ntent" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch r.Method {
+									case "PATCH":
+										s.handleUpdateDocumentContentRequest([1]string{
+											args[0],
+										}, elemIsEscaped, w, r)
+									default:
+										s.notAllowed(w, r, "PATCH")
+									}
+
+									return
+								}
+
 							}
 
 						case 't': // Prefix: "tags"
@@ -703,8 +766,12 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 								s.handleGetProjectRequest([1]string{
 									args[0],
 								}, elemIsEscaped, w, r)
+							case "PATCH":
+								s.handleUpdateProjectRequest([1]string{
+									args[0],
+								}, elemIsEscaped, w, r)
 							default:
-								s.notAllowed(w, r, "GET")
+								s.notAllowed(w, r, "GET,PATCH")
 							}
 
 							return
@@ -1715,6 +1782,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							r.args = args
 							r.count = 1
 							return r, true
+						case "PATCH":
+							r.name = UpdateDocumentOperation
+							r.summary = "Update document"
+							r.operationID = "updateDocument"
+							r.operationGroup = ""
+							r.pathPattern = "/documents/{documentId}"
+							r.args = args
+							r.count = 1
+							return r, true
 						default:
 							return
 						}
@@ -1732,63 +1808,128 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 							break
 						}
 						switch elem[0] {
-						case 'a': // Prefix: "attachments/"
+						case 'a': // Prefix: "attachments"
 
-							if l := len("attachments/"); len(elem) >= l && elem[0:l] == "attachments/" {
-								elem = elem[l:]
-							} else {
-								break
-							}
-
-							// Param: "attachmentId"
-							// Leaf parameter, slashes are prohibited
-							idx := strings.IndexByte(elem, '/')
-							if idx >= 0 {
-								break
-							}
-							args[1] = elem
-							elem = ""
-
-							if len(elem) == 0 {
-								// Leaf node.
-								switch method {
-								case "GET":
-									r.name = DownloadDocumentAttachmentOperation
-									r.summary = "Download document attachment"
-									r.operationID = "downloadDocumentAttachment"
-									r.operationGroup = ""
-									r.pathPattern = "/documents/{documentId}/attachments/{attachmentId}"
-									r.args = args
-									r.count = 2
-									return r, true
-								default:
-									return
-								}
-							}
-
-						case 'c': // Prefix: "comments"
-
-							if l := len("comments"); len(elem) >= l && elem[0:l] == "comments" {
+							if l := len("attachments"); len(elem) >= l && elem[0:l] == "attachments" {
 								elem = elem[l:]
 							} else {
 								break
 							}
 
 							if len(elem) == 0 {
-								// Leaf node.
 								switch method {
-								case "GET":
-									r.name = GetDocumentCommentsOperation
-									r.summary = "Get document comments"
-									r.operationID = "getDocumentComments"
+								case "POST":
+									r.name = AddDocumentAttachmentOperation
+									r.summary = "Add document attachment"
+									r.operationID = "addDocumentAttachment"
 									r.operationGroup = ""
-									r.pathPattern = "/documents/{documentId}/comments"
+									r.pathPattern = "/documents/{documentId}/attachments"
 									r.args = args
 									r.count = 1
 									return r, true
 								default:
 									return
 								}
+							}
+							switch elem[0] {
+							case '/': // Prefix: "/"
+
+								if l := len("/"); len(elem) >= l && elem[0:l] == "/" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								// Param: "attachmentId"
+								// Leaf parameter, slashes are prohibited
+								idx := strings.IndexByte(elem, '/')
+								if idx >= 0 {
+									break
+								}
+								args[1] = elem
+								elem = ""
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = DownloadDocumentAttachmentOperation
+										r.summary = "Download document attachment"
+										r.operationID = "downloadDocumentAttachment"
+										r.operationGroup = ""
+										r.pathPattern = "/documents/{documentId}/attachments/{attachmentId}"
+										r.args = args
+										r.count = 2
+										return r, true
+									default:
+										return
+									}
+								}
+
+							}
+
+						case 'c': // Prefix: "co"
+
+							if l := len("co"); len(elem) >= l && elem[0:l] == "co" {
+								elem = elem[l:]
+							} else {
+								break
+							}
+
+							if len(elem) == 0 {
+								break
+							}
+							switch elem[0] {
+							case 'm': // Prefix: "mments"
+
+								if l := len("mments"); len(elem) >= l && elem[0:l] == "mments" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "GET":
+										r.name = GetDocumentCommentsOperation
+										r.summary = "Get document comments"
+										r.operationID = "getDocumentComments"
+										r.operationGroup = ""
+										r.pathPattern = "/documents/{documentId}/comments"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
+							case 'n': // Prefix: "ntent"
+
+								if l := len("ntent"); len(elem) >= l && elem[0:l] == "ntent" {
+									elem = elem[l:]
+								} else {
+									break
+								}
+
+								if len(elem) == 0 {
+									// Leaf node.
+									switch method {
+									case "PATCH":
+										r.name = UpdateDocumentContentOperation
+										r.summary = "Update document content"
+										r.operationID = "updateDocumentContent"
+										r.operationGroup = ""
+										r.pathPattern = "/documents/{documentId}/content"
+										r.args = args
+										r.count = 1
+										return r, true
+									default:
+										return
+									}
+								}
+
 							}
 
 						case 't': // Prefix: "tags"
@@ -2355,6 +2496,15 @@ func (s *Server) FindPath(method string, u *url.URL) (r Route, _ bool) {
 								r.name = GetProjectOperation
 								r.summary = "Get project"
 								r.operationID = "getProject"
+								r.operationGroup = ""
+								r.pathPattern = "/projects/{projectIdOrKey}"
+								r.args = args
+								r.count = 1
+								return r, true
+							case "PATCH":
+								r.name = UpdateProjectOperation
+								r.summary = "Update project"
+								r.operationID = "updateProject"
 								r.operationGroup = ""
 								r.pathPattern = "/projects/{projectIdOrKey}"
 								r.args = args

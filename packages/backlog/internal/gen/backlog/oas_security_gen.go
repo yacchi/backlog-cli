@@ -36,6 +36,7 @@ func findAuthorization(h http.Header, prefix string) (string, bool) {
 
 var operationRolesApiKey = map[string][]string{
 	AddCommentOperation:                      []string{},
+	AddDocumentAttachmentOperation:           []string{},
 	AddDocumentTagsOperation:                 []string{},
 	AddRelatedIssueOperation:                 []string{},
 	AttachFileToWikiOperation:                []string{},
@@ -98,7 +99,10 @@ var operationRolesApiKey = map[string][]string{
 	RemoveLinkToSharedFileFromWikiOperation:  []string{},
 	RemoveWikiAttachmentOperation:            []string{},
 	UpdateCommentOperation:                   []string{},
+	UpdateDocumentOperation:                  []string{},
+	UpdateDocumentContentOperation:           []string{},
 	UpdateIssueOperation:                     []string{},
+	UpdateProjectOperation:                   []string{},
 	UpdateWikiOperation:                      []string{},
 }
 
@@ -122,6 +126,7 @@ func (s *Server) securityApiKey(ctx context.Context, operationName OperationName
 
 var oauth2ScopesOAuth2 = map[string][]string{
 	AddCommentOperation:                      []string{},
+	AddDocumentAttachmentOperation:           []string{},
 	AddDocumentTagsOperation:                 []string{},
 	AddRelatedIssueOperation:                 []string{},
 	AttachFileToWikiOperation:                []string{},
@@ -184,7 +189,10 @@ var oauth2ScopesOAuth2 = map[string][]string{
 	RemoveLinkToSharedFileFromWikiOperation:  []string{},
 	RemoveWikiAttachmentOperation:            []string{},
 	UpdateCommentOperation:                   []string{},
+	UpdateDocumentOperation:                  []string{},
+	UpdateDocumentContentOperation:           []string{},
 	UpdateIssueOperation:                     []string{},
+	UpdateProjectOperation:                   []string{},
 	UpdateWikiOperation:                      []string{},
 }
 

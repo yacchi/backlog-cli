@@ -14,6 +14,12 @@ type Handler interface {
 	//
 	// POST /issues/{issueIdOrKey}/comments
 	AddComment(ctx context.Context, req OptAddCommentReq, params AddCommentParams) (*Comment, error)
+	// AddDocumentAttachment implements addDocumentAttachment operation.
+	//
+	// Add document attachment.
+	//
+	// POST /documents/{documentId}/attachments
+	AddDocumentAttachment(ctx context.Context, req OptAddDocumentAttachmentReq, params AddDocumentAttachmentParams) (*Attachment, error)
 	// AddDocumentTags implements addDocumentTags operation.
 	//
 	// Add document tags.
@@ -386,12 +392,30 @@ type Handler interface {
 	//
 	// PATCH /issues/{issueIdOrKey}/comments/{commentId}
 	UpdateComment(ctx context.Context, req OptUpdateCommentReq, params UpdateCommentParams) (*Comment, error)
+	// UpdateDocument implements updateDocument operation.
+	//
+	// Update document.
+	//
+	// PATCH /documents/{documentId}
+	UpdateDocument(ctx context.Context, req OptUpdateDocumentReq, params UpdateDocumentParams) (*DocumentUpdateResult, error)
+	// UpdateDocumentContent implements updateDocumentContent operation.
+	//
+	// Update document content.
+	//
+	// PATCH /documents/{documentId}/content
+	UpdateDocumentContent(ctx context.Context, req OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentUpdateResult, error)
 	// UpdateIssue implements updateIssue operation.
 	//
 	// Update issue.
 	//
 	// PATCH /issues/{issueIdOrKey}
 	UpdateIssue(ctx context.Context, req OptUpdateIssueReq, params UpdateIssueParams) (*Issue, error)
+	// UpdateProject implements updateProject operation.
+	//
+	// Update project.
+	//
+	// PATCH /projects/{projectIdOrKey}
+	UpdateProject(ctx context.Context, req OptUpdateProjectReq, params UpdateProjectParams) (*Project, error)
 	// UpdateWiki implements updateWiki operation.
 	//
 	// Update wiki.

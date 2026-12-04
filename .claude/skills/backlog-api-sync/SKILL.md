@@ -1,11 +1,6 @@
 ---
 name: backlog-api-sync
-description: Sync Backlog API documentation from developer.nulab.com into local cache and OpenAPI spec. Use when API endpoints are missing, outdated, or need to be implemented.
-triggers:
-  - /backlog-api-sync
-  - backlog api sync
-  - backlog apiを更新
-  - openapi.yamlにエンドポイントを追加
+description: Sync Backlog API documentation from developer.nulab.com into local cache and OpenAPI spec. Use when API endpoints are missing, outdated, or need to be implemented. Triggers - /backlog-api-sync, backlog api sync, backlog apiを更新, openapi.yamlにエンドポイントを追加.
 ---
 
 # Backlog API Sync Skill

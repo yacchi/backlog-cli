@@ -28,10 +28,14 @@ activities API は **日付レンジ引数を持たない**（`minId` / `maxId` 
 
 ### アクティビティ種別マッピング
 
-`internal/cmd/activity/types.go` でセマンティック名 ↔ activityTypeId（1-26）を双方向に持つ。
+`internal/cmd/activity/types.go` でセマンティック名 ↔ activityTypeId（1-51）を双方向に持つ
+（27-33 は Backlog API で未割り当てのためエントリなし）。
 `--type` はカンマ区切りのセマンティック名または数値 ID を受け付け、`ParseTypes` で解決する。
+`ParseTypes` は数値 ID を `1 <= n <= maxActivityTypeID`（テーブルから算出し、リテラルは持たない）の範囲で受け付ける。
+`activity list --help` は `TypeNames()` から生成した全ての `name(id)` を一覧表示する。
 代表例: `issue-create`(1) / `issue-update`(2) / `issue-comment`(3) / `issue-bulk-update`(14) /
-`git-push`(12) / `pr-add`(18) など。`--type` 省略時のデフォルトは課題系
+`git-push`(12) / `pr-add`(18) / `document-create`(36) / `document-update`(39) /
+`document-attachment-add`(46) / `related-issue-add`(50) など。`--type` 省略時のデフォルトは課題系
 `issue-create,issue-update,issue-comment`。
 
 ### 日付レンジのクライアント側ページング
