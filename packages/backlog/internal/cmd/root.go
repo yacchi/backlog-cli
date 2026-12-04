@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"fmt"
+	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -164,6 +165,8 @@ func isAuthCommand(cmd *cobra.Command) bool {
 
 func Execute() error {
 	rootCmd.Version = Version
+	// --json の空白区切りフィールド指定を cobra に渡す前に正規化する（jsonflag.go 参照）
+	rootCmd.SetArgs(normalizeJSONFlag(os.Args[1:]))
 	return rootCmd.Execute()
 }
 
@@ -173,7 +176,7 @@ func init() {
 	rootCmd.PersistentFlags().String("space", "", "Resolve profile by space host (e.g. myspace.backlog.jp)")
 	rootCmd.PersistentFlags().StringP("project", "p", "", "Backlog project key")
 	rootCmd.PersistentFlags().StringP("output", "o", "", "Output format (table, json)")
-	rootCmd.PersistentFlags().String("json", "", "Output JSON with specified fields (comma-separated, omit for all)")
+	rootCmd.PersistentFlags().String("json", "", "Output JSON with specified fields (comma-separated, omit for all; e.g. --json a,b or --json=a,b)")
 	rootCmd.PersistentFlags().Lookup("json").NoOptDefVal = "*"
 	rootCmd.PersistentFlags().String("jq", "", "Filter JSON output using a jq expression")
 	rootCmd.PersistentFlags().StringP("format", "f", "", "Format JSON output using a Go template (e.g. '{{.summary}}')")
