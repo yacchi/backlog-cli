@@ -1,3 +1,5 @@
+import { classifyToolError } from "./error-kind.js";
+
 export type LogLevel = "debug" | "info" | "warn" | "error";
 
 const LEVEL_ORDER: Record<LogLevel, number> = {
@@ -79,6 +81,7 @@ export function logToolCall(
         finish(result) {
             const duration_ms = Date.now() - start;
             const level: LogLevel = result.error ? "error" : "info";
+            const errorKind = result.error ? classifyToolError(result.error, result.category) : undefined;
 
             const entry: Record<string, unknown> = {
                 component: "tool",
@@ -88,6 +91,7 @@ export function logToolCall(
 
             if (result.error) {
                 entry.error = result.error;
+                entry.error_kind = errorKind;
             }
             if (result.category) {
                 entry.category = result.category;
@@ -126,7 +130,7 @@ export function logToolCall(
                 duration_ms,
                 input_bytes: inputBytes,
                 output_bytes: outputBytes,
-                ...(result.error ? { error: result.error } : {}),
+                ...(result.error ? { error: result.error, error_kind: errorKind } : {}),
                 ...(result.category ? { category: result.category } : {}),
             });
             logger[level](audit);

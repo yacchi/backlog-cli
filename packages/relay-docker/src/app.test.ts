@@ -273,3 +273,37 @@ describe("createUnifiedApp (relay + MCP)", () => {
     expect(res.status).not.toBe(404);
   });
 });
+
+describe("createUnifiedApp usage route wiring", () => {
+  const usagePath = "/api/v1/portal/myspace.backlog.jp/admin/usage";
+
+  it("mounts the usage route when MCP is enabled and auditLogGroupName is set", async () => {
+    const app = await createUnifiedApp({
+      rawConfig: mcpEnabledRawConfig(),
+      auditLogGroupName: "/aws/lambda/test",
+    });
+
+    // Rejected by the admin session check before the reader runs (no AWS call).
+    const res = await app.request(usagePath);
+    expect(res.status).toBe(401);
+  });
+
+  it("does not mount the usage route for relay-only configs", async () => {
+    const app = await createUnifiedApp({
+      rawConfig: relayOnlyRawConfig(),
+      auditLogGroupName: "/aws/lambda/test",
+    });
+
+    const res = await app.request(usagePath);
+    expect(res.status).toBe(404);
+  });
+
+  it("does not mount the usage route when auditLogGroupName is absent", async () => {
+    const app = await createUnifiedApp({
+      rawConfig: mcpEnabledRawConfig(),
+    });
+
+    const res = await app.request(usagePath);
+    expect(res.status).toBe(404);
+  });
+});

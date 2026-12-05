@@ -2,8 +2,9 @@ import { useState, useEffect, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import AuditLogViewer from "../components/AuditLogViewer";
 import PassphraseManagerView from "../components/PassphraseManager";
+import UsageView from "../components/usage/UsageView";
 
-type AdminTab = "audit" | "passphrase";
+type AdminTab = "audit" | "usage" | "passphrase";
 
 interface SessionInfo {
     authenticated: boolean;
@@ -137,6 +138,17 @@ export default function PortalAdmin() {
                                     <button
                                         type="button"
                                         className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
+                                            tab === "usage"
+                                                ? "bg-white text-ink shadow-sm"
+                                                : "text-ink/60 hover:text-ink/80"
+                                        }`}
+                                        onClick={() => setTab("usage")}
+                                    >
+                                        利用状況
+                                    </button>
+                                    <button
+                                        type="button"
+                                        className={`flex-1 rounded-xl px-3 py-2 text-sm font-medium transition-colors ${
                                             tab === "passphrase"
                                                 ? "bg-white text-ink shadow-sm"
                                                 : "text-ink/60 hover:text-ink/80"
@@ -147,12 +159,19 @@ export default function PortalAdmin() {
                                     </button>
                                 </div>
 
-                                {tab === "audit" ? (
+                                {tab === "audit" && (
                                     <AuditLogViewer
                                         tenantName={name ?? ""}
                                         onApiError={handleApiError}
                                     />
-                                ) : (
+                                )}
+                                {tab === "usage" && (
+                                    <UsageView
+                                        tenantName={name ?? ""}
+                                        onApiError={handleApiError}
+                                    />
+                                )}
+                                {tab === "passphrase" && (
                                     <PassphraseManagerView
                                         tenantName={name ?? ""}
                                         onApiError={handleApiError}

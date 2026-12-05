@@ -6,85 +6,86 @@
  */
 
 import {
-    CloudWatchLogsClient,
-    StartQueryCommand,
-    GetQueryResultsCommand,
-    type ResultField,
-} from "@aws-sdk/client-cloudwatch-logs";
+    createInsightsClient,
+    runInsightsQuery,
+    quoteInsightsString,
+    type InsightsClient,
+    type InsightsRow,
+} from "./insights.js";
 import type { AuditLogReader, AuditLogQuery, AuditLogEntry } from "@yacchi/backlog-relay-core";
 
-const POLL_INTERVAL_MS = 500;
-const MAX_POLL_ATTEMPTS = 60; // 30 seconds max
+const AUDIT_FIELDS = [
+    "@timestamp",
+    "action",
+    "result",
+    "userId",
+    "userName",
+    "userEmail",
+    "clientIp",
+    "userAgent",
+    "space",
+    "error",
+    "requestId",
+    "durationMs",
+    "duration_ms",
+    "tool",
+    "category",
+    "error_kind",
+];
 
 export class CloudWatchLogsAuditReader implements AuditLogReader {
-    private readonly client: CloudWatchLogsClient;
+    private readonly client: InsightsClient;
     private readonly logGroupName: string;
 
-    constructor(logGroupName: string) {
-        this.client = new CloudWatchLogsClient({});
+    constructor(logGroupName: string, client?: InsightsClient) {
+        this.client = client ?? createInsightsClient();
         this.logGroupName = logGroupName;
     }
 
     async query(params: AuditLogQuery): Promise<AuditLogEntry[]> {
-        const filters = ['filter component = "audit"'];
-        if (params.action) {
-            filters.push(`and action = "${params.action}"`);
-        }
-        if (params.userEmail) {
-            filters.push(`and userEmail = "${params.userEmail}"`);
-        }
-        if (params.result) {
-            filters.push(`and result = "${params.result}"`);
-        }
-
+        // Build first so a rejected filter throws before any client call.
         const limit = params.limit ?? 100;
-        const queryString = [
-            "fields @timestamp, action, result, userId, userName, userEmail, clientIp, userAgent, space, error, requestId, durationMs",
-            filters.join(" "),
-            "sort @timestamp desc",
-            `limit ${limit}`,
-        ].join(" | ");
+        const queryString = buildAuditQueryString(params);
 
-        const startQuery = await this.client.send(
-            new StartQueryCommand({
-                logGroupName: this.logGroupName,
-                startTime: Math.floor(params.startTime.getTime() / 1000),
-                endTime: Math.floor(params.endTime.getTime() / 1000),
-                queryString,
-                limit,
-            }),
-        );
-
-        if (!startQuery.queryId) {
-            throw new Error("Failed to start CloudWatch Logs Insights query");
-        }
-
-        for (let i = 0; i < MAX_POLL_ATTEMPTS; i++) {
-            await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
-
-            const results = await this.client.send(
-                new GetQueryResultsCommand({ queryId: startQuery.queryId }),
-            );
-
-            if (results.status === "Complete") {
-                return (results.results ?? []).map(parseResultRow);
-            }
-            if (results.status === "Failed" || results.status === "Cancelled") {
-                throw new Error(`Query ${results.status}`);
-            }
-        }
-
-        throw new Error("Query timed out");
+        const rows = await runInsightsQuery(this.client, {
+            logGroupName: this.logGroupName,
+            startTime: params.startTime,
+            endTime: params.endTime,
+            queryString,
+            limit,
+        });
+        return rows.map(parseRow);
     }
 }
 
-function parseResultRow(fields: ResultField[]): AuditLogEntry {
-    const row: Record<string, string> = {};
-    for (const field of fields) {
-        if (field.field && field.value !== undefined) {
-            row[field.field] = field.value;
-        }
+/** Pure query builder. Throws on values that could alter the query. */
+export function buildAuditQueryString(params: AuditLogQuery): string {
+    const filters = ['filter component = "audit"'];
+    if (params.action) {
+        filters.push(`and action = ${quoteInsightsString(params.action)}`);
     }
+    if (params.userEmail) {
+        filters.push(`and userEmail = ${quoteInsightsString(params.userEmail)}`);
+    }
+    if (params.result) {
+        if (params.result !== "success" && params.result !== "error") {
+            throw new Error("invalid result filter");
+        }
+        filters.push(`and result = "${params.result}"`);
+    }
+
+    const limit = params.limit ?? 100;
+    return [
+        `fields ${AUDIT_FIELDS.join(", ")}`,
+        filters.join(" "),
+        "sort @timestamp desc",
+        `limit ${limit}`,
+    ].join(" | ");
+}
+
+function parseRow(row: InsightsRow): AuditLogEntry {
+    const rawDuration = row["durationMs"] || row["duration_ms"];
+    const durationMs = rawDuration ? Number.parseFloat(rawDuration) : undefined;
     return {
         timestamp: row["@timestamp"] ?? "",
         action: row["action"] ?? "",
@@ -97,6 +98,9 @@ function parseResultRow(fields: ResultField[]): AuditLogEntry {
         space: row["space"] || undefined,
         error: row["error"] || undefined,
         requestId: row["requestId"] || undefined,
-        durationMs: row["durationMs"] ? parseFloat(row["durationMs"]) : undefined,
+        durationMs: durationMs === undefined || Number.isNaN(durationMs) ? undefined : durationMs,
+        tool: row["tool"] || undefined,
+        category: row["category"] || undefined,
+        errorKind: row["error_kind"] || undefined,
     };
 }

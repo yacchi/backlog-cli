@@ -1,5 +1,6 @@
 import { useState, useCallback } from "react";
 import Button from "./Button";
+import { errorKindLabel } from "./usage/usage-model";
 
 interface AuditLogEntry {
     timestamp: string;
@@ -14,6 +15,9 @@ interface AuditLogEntry {
     error?: string;
     requestId?: string;
     durationMs?: number;
+    tool?: string;
+    category?: string;
+    errorKind?: string;
 }
 
 interface Props {
@@ -64,6 +68,7 @@ const ACTION_GROUPS = [
             { value: "admin_passphrase_generate", label: "パスフレーズ生成" },
             { value: "admin_passphrase_clear", label: "パスフレーズ削除" },
             { value: "admin_audit_query", label: "監査ログ照会" },
+            { value: "admin_usage_query", label: "利用状況照会" },
         ],
     },
 ];
@@ -125,6 +130,7 @@ export default function AuditLogViewer({ tenantName, onApiError }: Props) {
             if (!resp.ok) {
                 const data = await resp.json().catch(() => ({}));
                 if (onApiError(resp.status, data)) return;
+                if (resp.status === 400 && data.error === "invalid_filter") throw new Error("フィルタの形式が正しくありません");
                 throw new Error(data.error || "照会に失敗しました");
             }
 
@@ -222,6 +228,7 @@ export default function AuditLogViewer({ tenantName, onApiError }: Props) {
                                     <tr className="border-b border-outline/40 bg-ink/5">
                                         <th className="whitespace-nowrap px-3 py-2 font-medium text-ink/70">日時</th>
                                         <th className="whitespace-nowrap px-3 py-2 font-medium text-ink/70">アクション</th>
+                                        <th className="whitespace-nowrap px-3 py-2 font-medium text-ink/70">ツール</th>
                                         <th className="whitespace-nowrap px-3 py-2 font-medium text-ink/70">結果</th>
                                         <th className="whitespace-nowrap px-3 py-2 font-medium text-ink/70">ユーザー</th>
                                         <th className="whitespace-nowrap px-3 py-2 font-medium text-ink/70">IP</th>
@@ -233,6 +240,7 @@ export default function AuditLogViewer({ tenantName, onApiError }: Props) {
                                         <tr key={i} className="border-b border-outline/20 last:border-0">
                                             <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">{formatTimestamp(entry.timestamp)}</td>
                                             <td className="whitespace-nowrap px-3 py-2">{formatAction(entry.action)}</td>
+                                            <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">{entry.tool || "-"}</td>
                                             <td className="whitespace-nowrap px-3 py-2">
                                                 <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-medium ${
                                                     entry.result === "success"
@@ -244,7 +252,12 @@ export default function AuditLogViewer({ tenantName, onApiError }: Props) {
                                             </td>
                                             <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">{entry.userEmail || entry.userName || "-"}</td>
                                             <td className="whitespace-nowrap px-3 py-2 text-xs text-ink/70">{entry.clientIp || "-"}</td>
-                                            <td className={`max-w-[200px] truncate px-3 py-2 text-xs ${entry.result === "error" ? "text-rose-600" : "text-ink/40"}`}>{entry.error || ""}</td>
+                                            <td title={entry.error || undefined} className={`max-w-[200px] truncate px-3 py-2 text-xs ${entry.result === "error" ? "text-rose-600" : "text-ink/40"}`}>
+                                                {entry.errorKind && (
+                                                    <span className="mr-1 inline-block rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-medium text-rose-700">{errorKindLabel(entry.errorKind)}</span>
+                                                )}
+                                                {entry.error || ""}
+                                            </td>
                                         </tr>
                                     ))}
                                 </tbody>
