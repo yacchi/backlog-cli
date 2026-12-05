@@ -448,8 +448,12 @@ worker は起動時に stdout の最初の行へ port 情報を出力します�
   - `Starting sandbox worker`: 起動開始
   - `Sandbox worker started`（meta: `port`, `boot_ms_total`, `worker_boot_ms`）: port 行を受信して起動完了
   - `Sandbox boot failed`（error）: port 行を出す前に exit / error した場合のみ出力
-  - `Deno sandbox boot timeout`（error）: 60 秒で起動がタイムアウトした場合。子プロセスを kill し、追加の error ログは出しません
+  - `Sandbox worker terminated during boot`（warn、meta: `signal`）: 起動中の worker が外からシグナルで止められた場合（Lambda のインスタンス終了など）。worker 自身の失敗ではないので error にはしません
+  - `Deno sandbox boot timeout`（error）: 呼び出しが起動を 60 秒待っても終わらなかった場合。子プロセスを kill し、追加の error ログは出しません
   - `Sandbox worker exited`（info、meta: `exit_code`, `signal`）: 起動済みの worker が終了した場合。次の呼び出しで新しい worker を起動します
+- 起動タイムアウトは、呼び出し（`execute()`）が起動を待っている間だけ数えます。`warmUp()` で始めた起動には期限を付けません。
+  Lambda はリクエストの合間にプロセスを止めるため、起動を始めた時点から壁時計で測ると、再開した瞬間にタイマーが発火して
+  正常に起動中の worker を kill してしまうためです（v0.34.0〜v0.36.0 で発生）。リクエストの処理中は止まらないので、待っている間の時間は正しく測れます。
 - 起動タイミング: relay-docker の `createRunScript` は `createSandboxClient(...)` の直後に `warmUp()` を fire-and-forget で呼び出します。サーバーの起動、readiness、`/health` は worker の起動を待ちません。
 
 ## シークレット管理
