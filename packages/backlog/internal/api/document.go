@@ -49,6 +49,10 @@ type UpdatedDocument struct {
 	Created       string          `json:"created"`
 	UpdatedUserID int             `json:"updatedUserId"`
 	Updated       string          `json:"updated"`
+	// Code は本文が更新されなかった理由（例: NO_CHANGE）。更新された場合は空。PATCH /documents/{documentId}/content のみ。
+	Code string `json:"code,omitempty"`
+	// MarkdownIsFallback が true の場合、Plain はMarkdownではなくフォールバックのプレーンテキスト。PATCH /documents/{documentId}/content のみ。
+	MarkdownIsFallback bool `json:"markdownIsFallback,omitempty"`
 }
 
 // UpdateDocumentInput はタイトル・絵文字更新の入力。
@@ -220,7 +224,7 @@ func copyDocumentJSON(raw []byte) json.RawMessage {
 }
 
 func convertUpdatedDocument(r *backlog.DocumentUpdateResult) *UpdatedDocument {
-	doc := &UpdatedDocument{
+	return &UpdatedDocument{
 		ID:            r.ID.Or(""),
 		ProjectID:     r.ProjectId.Or(0),
 		Title:         r.Title.Or(""),
@@ -233,6 +237,26 @@ func convertUpdatedDocument(r *backlog.DocumentUpdateResult) *UpdatedDocument {
 		Updated:       r.Updated.Value,
 		JSON:          copyDocumentJSON(r.JSON),
 	}
+}
+
+// convertDocumentContentUpdate は本文更新レスポンスを UpdatedDocument に変換する。
+// 共通フィールドは convertUpdatedDocument と同じ経路で変換し、Code / MarkdownIsFallback だけを追加する。
+func convertDocumentContentUpdate(r *backlog.DocumentContentUpdateResult) *UpdatedDocument {
+	doc := convertUpdatedDocument(&backlog.DocumentUpdateResult{
+		ID:            r.ID,
+		ProjectId:     r.ProjectId,
+		Title:         r.Title,
+		JSON:          r.JSON,
+		Plain:         r.Plain,
+		StatusId:      r.StatusId,
+		Emoji:         r.Emoji,
+		CreatedUserId: r.CreatedUserId,
+		Created:       r.Created,
+		UpdatedUserId: r.UpdatedUserId,
+		Updated:       r.Updated,
+	})
+	doc.Code = r.Code.Value
+	doc.MarkdownIsFallback = r.MarkdownIsFallback.Value
 	return doc
 }
 
@@ -440,7 +464,7 @@ func (c *Client) UpdateDocumentContent(ctx context.Context, documentID, content 
 
 	c.invalidateDocumentCache(documentID)
 
-	return convertUpdatedDocument(res), nil
+	return convertDocumentContentUpdate(res), nil
 }
 
 // UploadDocumentAttachment はファイルをドキュメントに直接添付する（POST /documents/{documentId}/attachments,

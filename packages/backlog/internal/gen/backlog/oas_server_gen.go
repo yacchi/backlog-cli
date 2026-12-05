@@ -403,7 +403,7 @@ type Handler interface {
 	// Update document content.
 	//
 	// PATCH /documents/{documentId}/content
-	UpdateDocumentContent(ctx context.Context, req OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentUpdateResult, error)
+	UpdateDocumentContent(ctx context.Context, req OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentContentUpdateResult, error)
 	// UpdateIssue implements updateIssue operation.
 	//
 	// Update issue.

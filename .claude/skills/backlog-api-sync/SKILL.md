@@ -45,6 +45,29 @@ uv run scripts/backlog-api-sync.py fetch --all && uv run scripts/backlog-api-syn
 
 This updates `docs/api/cache.json`. Typically takes 1–3 minutes for a full crawl.
 
+### Step 2.5: Check the official client libraries' commit logs
+
+The docs site (and its changelog) lags behind: response fields, nullability and
+behavior notes often appear first in nulab's official clients. Check their commits
+since the cache's `_meta.generatedAt` (or the last few months):
+
+```bash
+since=$(python3 -c "import json; print(json.load(open('docs/api/cache.json'))['_meta']['generatedAt'][:10])")
+for repo in nulab/backlog-js nulab/backlog4j; do
+    echo "== $repo"
+    gh api "repos/$repo/commits?since=${since}T00:00:00Z&per_page=100" \
+        --jq '.[] | "\(.commit.author.date[:10]) \(.sha[:7]) \(.commit.message | split("\n")[0])"'
+done
+```
+
+Skip `chore`/`ci`/`deps` commits. For `feat`/`fix` commits that touch the API, read the diff
+(`gh api repos/<repo>/commits/<sha> --jq '.files[] | .filename, .patch'`) — in backlog-js,
+`src/api.ts` (method/path), `src/entity.ts` (response fields, nullability, doc comments) and
+`src/option.ts` (params); in backlog4j, the `*JSONImpl.java` classes and `api/*Methods.java`.
+Compare with `docs/api/cache.json` and the schemas in `docs/api/openapi.yaml`, and report any
+field, nullability or semantics the docs don't mention. A library is a secondary source:
+when it disagrees with the docs, verify against the real API before changing `openapi.yaml`.
+
 ### Step 3: Use the cache
 
 Read `docs/api/cache.json` directly — no HTTP needed.

@@ -3296,7 +3296,7 @@ func decodeUpdateDocumentResponse(resp *http.Response) (res *DocumentUpdateResul
 	return res, validate.UnexpectedStatusCodeWithResponse(resp)
 }
 
-func decodeUpdateDocumentContentResponse(resp *http.Response) (res *DocumentUpdateResult, _ error) {
+func decodeUpdateDocumentContentResponse(resp *http.Response) (res *DocumentContentUpdateResult, _ error) {
 	switch resp.StatusCode {
 	case 200:
 		// Code 200.
@@ -3312,7 +3312,7 @@ func decodeUpdateDocumentContentResponse(resp *http.Response) (res *DocumentUpda
 			}
 			d := jx.DecodeBytes(buf)
 
-			var response DocumentUpdateResult
+			var response DocumentContentUpdateResult
 			if err := func() error {
 				if err := response.Decode(d); err != nil {
 					return err

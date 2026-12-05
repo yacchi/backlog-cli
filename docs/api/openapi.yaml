@@ -662,7 +662,8 @@ components:
           type: integer
         title:
           type: string
-        json: {}
+        json:
+          nullable: true
         plain:
           type: string
           nullable: true
@@ -673,13 +674,26 @@ components:
           nullable: true
         createdUserId:
           type: integer
+          nullable: true
         created:
           type: string
         updatedUserId:
           type: integer
+          nullable: true
         updated:
           type: string
           nullable: true
+
+    DocumentContentUpdateResult:
+      allOf:
+        - $ref: '#/components/schemas/DocumentUpdateResult'
+        - type: object
+          properties:
+            code:
+              type: string
+              nullable: true
+            markdownIsFallback:
+              type: boolean
 
     DocumentTreeNode:
       type: object
@@ -2276,7 +2290,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/DocumentUpdateResult'
+                $ref: '#/components/schemas/DocumentContentUpdateResult'
 
   /documents/{documentId}/comments:
     get:

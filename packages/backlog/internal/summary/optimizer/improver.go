@@ -92,7 +92,7 @@ func (i *Improver) buildImprovementPromptWithHistory(promptType PromptType, curr
 		if idx >= 2 { // 最大2つのサンプルのみ表示
 			break
 		}
-		samplesText.WriteString(fmt.Sprintf("### サンプル %d: %s\n", idx+1, s.IssueKey))
+		fmt.Fprintf(&samplesText, "### サンプル %d: %s\n", idx+1, s.IssueKey)
 		samplesText.WriteString("入力（抜粋）:\n" + cb + "\n")
 		samplesText.WriteString(truncateString(s.Input, 300))
 		samplesText.WriteString("\n" + cb + "\n")
@@ -120,7 +120,7 @@ func (i *Improver) buildImprovementPromptWithHistory(promptType PromptType, curr
 		failedText.WriteString("以下のプロンプト改善は比較評価で旧プロンプトに負けました。\n")
 		failedText.WriteString("**これらとは異なるアプローチ**で改善を試みてください。\n\n")
 		for idx, failed := range failedImprovements {
-			failedText.WriteString(fmt.Sprintf("### 失敗した改善案 %d:\n", idx+1))
+			fmt.Fprintf(&failedText, "### 失敗した改善案 %d:\n", idx+1)
 			failedText.WriteString(cb + "\n")
 			failedText.WriteString(truncateString(failed, 500))
 			failedText.WriteString("\n" + cb + "\n\n")

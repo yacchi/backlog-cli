@@ -423,7 +423,7 @@ type Invoker interface {
 	// Update document content.
 	//
 	// PATCH /documents/{documentId}/content
-	UpdateDocumentContent(ctx context.Context, request OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentUpdateResult, error)
+	UpdateDocumentContent(ctx context.Context, request OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentContentUpdateResult, error)
 	// UpdateIssue invokes updateIssue operation.
 	//
 	// Update issue.
@@ -11150,12 +11150,12 @@ func (c *Client) sendUpdateDocument(ctx context.Context, request OptUpdateDocume
 // Update document content.
 //
 // PATCH /documents/{documentId}/content
-func (c *Client) UpdateDocumentContent(ctx context.Context, request OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentUpdateResult, error) {
+func (c *Client) UpdateDocumentContent(ctx context.Context, request OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (*DocumentContentUpdateResult, error) {
 	res, err := c.sendUpdateDocumentContent(ctx, request, params)
 	return res, err
 }
 
-func (c *Client) sendUpdateDocumentContent(ctx context.Context, request OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (res *DocumentUpdateResult, err error) {
+func (c *Client) sendUpdateDocumentContent(ctx context.Context, request OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (res *DocumentContentUpdateResult, err error) {
 	otelAttrs := []attribute.KeyValue{
 		otelogen.OperationID("updateDocumentContent"),
 		semconv.HTTPRequestMethodKey.String("PATCH"),

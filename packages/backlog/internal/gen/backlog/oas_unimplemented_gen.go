@@ -603,7 +603,7 @@ func (UnimplementedHandler) UpdateDocument(ctx context.Context, req OptUpdateDoc
 // Update document content.
 //
 // PATCH /documents/{documentId}/content
-func (UnimplementedHandler) UpdateDocumentContent(ctx context.Context, req OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (r *DocumentUpdateResult, _ error) {
+func (UnimplementedHandler) UpdateDocumentContent(ctx context.Context, req OptUpdateDocumentContentReq, params UpdateDocumentContentParams) (r *DocumentContentUpdateResult, _ error) {
 	return r, ht.ErrNotImplemented
 }
 
