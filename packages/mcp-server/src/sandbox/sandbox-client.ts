@@ -17,7 +17,12 @@ export interface SandboxOptions {
     workerPath?: string;
     binPath?: string;
     logger?: Logger;
-    /** Boot timeout in ms (default BOOT_TIMEOUT). Intended for tests. */
+    /**
+     * How long execute() waits for a booting worker, in ms (default BOOT_TIMEOUT).
+     * Counted only while a request waits: a boot started by warmUp() has no deadline of
+     * its own, because Lambda freezes the process between requests and a wall-clock
+     * timer would fire on thaw and kill a healthy boot. Intended for tests.
+     */
     bootTimeoutMs?: number;
 }
 
@@ -45,7 +50,7 @@ export async function createSandboxClient(
 ): Promise<SandboxClient> {
     const logger = options?.logger ?? new Logger();
     let state: SandboxState | null = null;
-    let booting: Promise<SandboxState> | null = null;
+    let booting: { promise: Promise<SandboxState>; abort: (reason: string) => void } | null = null;
 
     function isAlive(): boolean {
         if (!state) return false;
@@ -70,25 +75,42 @@ export async function createSandboxClient(
             return Promise.resolve(state);
         }
         if (booting) {
-            return booting;
+            return booting.promise;
         }
 
         cleanup();
 
-        const p = boot();
-        booting = p;
+        const b = boot();
+        booting = b;
         const clearBooting = (): void => {
-            if (booting === p) {
+            if (booting === b) {
                 booting = null;
             }
         };
-        p.then(clearBooting, clearBooting);
-        return p;
+        b.promise.then(clearBooting, clearBooting);
+        return b.promise;
     }
 
-    async function boot(): Promise<SandboxState> {
+    /** ensureRunning(), but give up after timeoutMs of this request's own waiting. */
+    async function runningWithin(timeoutMs: number): Promise<SandboxState> {
+        const running = ensureRunning();
+        let timer: ReturnType<typeof setTimeout> | undefined;
+        const timedOut = new Promise<never>((_, reject) => {
+            timer = setTimeout(() => {
+                logSandbox(logger, "error", "Deno sandbox boot timeout", { timeout_ms: timeoutMs });
+                booting?.abort("Deno sandbox boot timeout");
+                reject(new Error("Deno sandbox boot timeout"));
+            }, timeoutMs);
+        });
+        try {
+            return await Promise.race([running, timedOut]);
+        } finally {
+            clearTimeout(timer);
+        }
+    }
+
+    function boot(): { promise: Promise<SandboxState>; abort: (reason: string) => void } {
         const workerPath = options?.workerPath ?? resolveDefaultWorkerPath();
-        const bootTimeoutMs = options?.bootTimeoutMs ?? BOOT_TIMEOUT;
         const spawnedAt = Date.now();
 
         const proc = spawn(workerPath, [], {
@@ -101,18 +123,18 @@ export async function createSandboxClient(
         let settled = false;
         const stderrChunks: Buffer[] = [];
 
-        return new Promise<SandboxState>((resolve, reject) => {
-            const timer = setTimeout(() => {
+        let abort: (reason: string) => void = () => {};
+        const promise = new Promise<SandboxState>((resolve, reject) => {
+            // The caller that timed out has already logged; just stop the worker.
+            abort = (reason) => {
                 if (settled) return;
                 settled = true;
-                logSandbox(logger, "error", "Deno sandbox boot timeout", { workerPath, timeout_ms: bootTimeoutMs });
                 try { proc.kill(); } catch { /* already dead */ }
-                reject(new Error("Deno sandbox boot timeout"));
-            }, bootTimeoutMs);
+                reject(new Error(reason));
+            };
 
             const rl = createInterface({ input: proc.stdout! });
             rl.on("line", (line) => {
-                clearTimeout(timer);
                 rl.close();
                 if (settled) return;
 
@@ -143,7 +165,6 @@ export async function createSandboxClient(
             });
 
             proc.on("error", (err) => {
-                clearTimeout(timer);
                 if (!settled) {
                     settled = true;
                     logSandbox(logger, "error", "Sandbox boot failed", { error: err.message, workerPath });
@@ -154,11 +175,17 @@ export async function createSandboxClient(
             });
 
             proc.on("exit", (code, signal) => {
-                clearTimeout(timer);
                 if (!settled) {
                     settled = true;
                     const stderr = Buffer.concat(stderrChunks).toString().trim();
                     const detail = stderr ? `\n${stderr.slice(0, 500)}` : "";
+                    if (code === null && signal) {
+                        // Killed from outside mid-boot (e.g. the Lambda instance shutting down),
+                        // not a worker failure.
+                        logSandbox(logger, "warn", "Sandbox worker terminated during boot", { signal, workerPath });
+                        reject(new Error(`Sandbox worker terminated during boot (${signal})`));
+                        return;
+                    }
                     logSandbox(logger, "error", "Sandbox boot failed", {
                         exit_code: code,
                         signal,
@@ -185,11 +212,12 @@ export async function createSandboxClient(
                 process.stderr.write(data);
             });
         });
+        return { promise, abort };
     }
 
     return {
         async execute(script, token, scriptConfig, readOnly, files) {
-            const s = await ensureRunning();
+            const s = await runningWithin(options?.bootTimeoutMs ?? BOOT_TIMEOUT);
 
             const filePaths = files?.length ? materializeFiles(files) : null;
             const accumulatedFiles: CollectedFile[] = [];

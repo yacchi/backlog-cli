@@ -37,6 +37,17 @@ process.stderr.write("boom");
 process.exit(2);
 `;
 
+// Like the ok worker, but prints its port line only after a delay (a slow boot).
+function slowWorkerBody(delayMs: number): string {
+    return okWorkerBody("").replace(
+        "server.listen(0, \"127.0.0.1\", () => {",
+        `server.listen(0, "127.0.0.1", () => setTimeout(() => {`,
+    ).replace(
+        "console.log(JSON.stringify({ port }));\n});",
+        `console.log(JSON.stringify({ port }));\n}, ${delayMs}));`,
+    );
+}
+
 const HANG_WORKER_BODY = `
 import { writeFileSync } from "node:fs";
 writeFileSync(new URL("pid", import.meta.url), String(process.pid));
@@ -47,6 +58,7 @@ const dirs: string[] = [];
 let logger: Logger;
 let info: MockInstance<Logger["info"]>;
 let error: MockInstance<Logger["error"]>;
+let warn: MockInstance<Logger["warn"]>;
 let client: SandboxClient | undefined;
 
 function writeWorker(body: string): string {
@@ -81,6 +93,7 @@ beforeEach(() => {
     logger = new Logger();
     info = vi.spyOn(logger, "info").mockImplementation(() => {});
     error = vi.spyOn(logger, "error").mockImplementation(() => {});
+    warn = vi.spyOn(logger, "warn").mockImplementation(() => {});
 });
 
 afterEach(() => {
@@ -162,6 +175,55 @@ describe("sandbox client lifecycle", () => {
             expect(() => process.kill(pid, 0)).toThrow();
         });
         expect(errorMessages()).toEqual(["Deno sandbox boot timeout"]);
+    });
+
+    it("does not put a deadline on a warmUp() boot that no request is waiting for", async () => {
+        // Simulates a Lambda freeze: the boot outlives bootTimeoutMs while nobody waits.
+        client = await create(writeWorker(slowWorkerBody(600)), 200);
+
+        client.warmUp();
+        await vi.waitFor(() => {
+            expect(infoMessages()).toContain("Sandbox worker started");
+        }, { timeout: 3000 });
+
+        const r = await client.execute("print(1)", token, undefined);
+        expect(r.result).toBe("hi");
+        expect(errorMessages()).toEqual([]);
+        expect(infoMessages().filter((m) => m === "Starting sandbox worker")).toHaveLength(1);
+    });
+
+    it("counts the boot timeout from when the request starts waiting", async () => {
+        // The boot takes ~1.2 s (1 s delay + node startup), longer than the 900 ms timeout,
+        // so a timer started at spawn would kill it. The request joins 600 ms in and waits
+        // only ~600 ms, which is within its own 900 ms.
+        client = await create(writeWorker(slowWorkerBody(1000)), 900);
+
+        client.warmUp();
+        await new Promise((resolve) => setTimeout(resolve, 600));
+        const r = await client.execute("print(1)", token, undefined);
+        expect(r.result).toBe("hi");
+        expect(errorMessages()).toEqual([]);
+    });
+
+    it("logs a worker killed from outside during boot as a warning, not a boot failure", async () => {
+        const workerPath = writeWorker(HANG_WORKER_BODY);
+        client = await create(workerPath);
+
+        client.warmUp();
+        const pidFile = join(dirname(workerPath), "pid");
+        let pid = 0;
+        await vi.waitFor(() => {
+            pid = Number(readFileSync(pidFile, "utf8"));
+            expect(pid).toBeGreaterThan(0);
+        });
+        process.kill(pid, "SIGTERM");
+
+        await vi.waitFor(() => {
+            expect(warn).toHaveBeenCalled();
+        });
+        const meta = (warn.mock.calls[0][0] as { meta: Record<string, unknown> }).meta;
+        expect(meta).toMatchObject({ message: "Sandbox worker terminated during boot", signal: "SIGTERM" });
+        expect(errorMessages()).toEqual([]);
     });
 
     it("accepts a port line without boot_ms and omits worker_boot_ms from the log", async () => {
