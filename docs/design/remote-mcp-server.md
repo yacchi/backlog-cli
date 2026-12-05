@@ -499,6 +499,8 @@ MCP ツール呼び出しは構造化ログ（`component: "tool"`）と監査イ
 `logToolCall(...).finish(result)` は次の 2 つを出力する。
 
 - `component: "tool"` の行: `tool`, `duration_ms`, `error`, `category`, `tenant`, `input`, `output`。`userEmail` は JWT に紐づいたロガーから付与される。
+  JWT の `userEmail` は、トークン発行時と更新時に Backlog の `/users/myself` から取る（`audit.collect_user_info` が false なら載せない）。
+  更新時に取れなかった場合は、リフレッシュトークン（署名済み）の `userEmail` を引き継ぐ。取れなかった理由は監査イベント `mcp_token_exchange` / `mcp_token_refresh` の `user_info_error` に載せる。
 - 監査イベント `component: "audit", action: "mcp_tool_call"`: `tool`, `duration_ms`, `input_bytes`, `output_bytes`, `error`, `category`。
 
 エラー時（`result.error` が空でない）は両方に `error_kind: classifyToolError(result.error, result.category)` を付ける。

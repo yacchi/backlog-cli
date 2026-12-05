@@ -1,10 +1,11 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi, afterEach } from "vitest";
 import { createMcpApp } from "../index.js";
 import { s256Challenge } from "./handlers.js";
 import { verify, loadSigningKeys, sign, spaceKey, setSpaceAccess, setSpaceRefresh } from "../crypto/jwt.js";
 import { generateKeyPair, exportJWK } from "jose";
 import type { McpServerConfig } from "../config/schema.js";
 import { readJson } from "../test-support/http.js";
+import { seal } from "../crypto/secret.js";
 
 interface ClientRegistrationResponse {
     client_id: string;
@@ -690,6 +691,71 @@ describe("POST /mcp/token", () => {
         });
         expect(res.status).toBe(400);
         expect((await readJson(res)).error).toBe("invalid_request");
+    });
+});
+
+describe("POST /mcp/token refresh_token grant: userEmail", () => {
+    const space = "mycompany.backlog.jp";
+
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    /** 前のトークンに userEmail を載せたリフレッシュトークンで更新する。 */
+    async function refreshWith(myselfResponse: Response | Error): Promise<Record<string, unknown>> {
+        await initTestKeys();
+        const keys = await loadSigningKeys(testJwksJson);
+        const sealKey = keys.encKeys.get(keys.signingKid)!;
+        const payload: Record<string, unknown> = {
+            space,
+            userEmail: "prev@example.com",
+            iat: Math.floor(Date.now() / 1000),
+        };
+        setSpaceRefresh(payload, space, await seal("raw-rt", sealKey, keys.signingKid, space, "rt"));
+        const refreshToken = await sign(payload, keys.signingKey, keys.signingKid);
+
+        vi.stubGlobal("fetch", vi.fn(async () => {
+            if (myselfResponse instanceof Error) throw myselfResponse;
+            return myselfResponse;
+        }));
+        const app = await createMcpApp({
+            config: makeConfig(),
+            tokenExchange: {
+                exchangeCode: () => Promise.reject(new Error("unused")),
+                refreshToken: async () => ({
+                    access_token: "new-at",
+                    refresh_token: "new-rt",
+                    token_type: "Bearer",
+                    expires_in: 3600,
+                }),
+            },
+        });
+        const res = await app.request("/mcp/token", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ grant_type: "refresh_token", refresh_token: refreshToken }),
+        });
+        expect(res.status).toBe(200);
+        const body = await readJson<TokenResponse>(res);
+        const access = await verify(body.access_token, keys.verifyKeys);
+        const refresh = await verify(body.refresh_token, keys.verifyKeys);
+        expect(refresh.userEmail).toBe(access.userEmail);
+        return access;
+    }
+
+    it("uses the freshly fetched email", async () => {
+        const access = await refreshWith(Response.json({ mailAddress: "fresh@example.com" }));
+        expect(access.userEmail).toBe("fresh@example.com");
+    });
+
+    it("keeps the previous email when /users/myself is rate limited", async () => {
+        const access = await refreshWith(new Response("", { status: 429 }));
+        expect(access.userEmail).toBe("prev@example.com");
+    });
+
+    it("keeps the previous email when /users/myself is unreachable", async () => {
+        const access = await refreshWith(new Error("fetch failed"));
+        expect(access.userEmail).toBe("prev@example.com");
     });
 });
 

@@ -852,14 +852,18 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
         }
 
         let userEmail: string | undefined;
+        let userInfoError: string | undefined;
         if (collectUserInfo) {
             const primaryEntry = codeSpaces.find(([d]) => d === primarySpace) || codeSpaces[0];
             if (primaryEntry) {
                 try {
                     const rawAt = await openValue(primaryEntry[0], "at", primaryEntry[1].at);
                     const user = await fetchCurrentUser(primaryEntry[0], rawAt);
-                    userEmail = user?.mailAddress;
-                } catch { /* ignore */ }
+                    if ("error" in user) userInfoError = user.error;
+                    else userEmail = user.mailAddress;
+                } catch {
+                    userInfoError = "decrypt_error";
+                }
             }
         }
 
@@ -897,6 +901,7 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
             spaces: codeSpaces.map(([d]) => d),
             userEmail,
             clientName,
+            user_info_error: userInfoError,
         }));
 
         return c.json({
@@ -945,12 +950,16 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
         }
 
         const prevClientName = refreshPayload.clientName as string | undefined;
+        const prevUserEmail = typeof refreshPayload.userEmail === "string" && refreshPayload.userEmail
+            ? refreshPayload.userEmail
+            : undefined;
         const collectUserInfo = config.audit?.collect_user_info !== false;
 
         const accessEntries: Record<string, unknown> = {};
         const newRefreshEntries: Record<string, unknown> = {};
         const expirations: number[] = [];
         let freshUserEmail: string | undefined;
+        let userInfoError: string | undefined;
 
         const primarySpace = refreshPayload.space as string || refreshEntries[0].domain;
 
@@ -980,7 +989,8 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
 
             if (collectUserInfo && !freshUserEmail && entry.domain === primarySpace) {
                 const user = await fetchCurrentUser(entry.domain, tokens.access_token);
-                freshUserEmail = user?.mailAddress;
+                if ("error" in user) userInfoError = user.error;
+                else freshUserEmail = user.mailAddress;
             }
 
             const now = Math.floor(Date.now() / 1000);
@@ -994,8 +1004,12 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
         const minExpires = Math.min(...expirations);
         const expiresIn = Math.max(minExpires - now, 60);
 
+        // 取り直しに失敗したら前のトークンのメールを引き継ぐ。トークンは署名済みで
+        // 改ざんされない。引き継がないと次の更新まで利用者が「不明」になる。
+        const userEmail = collectUserInfo ? (freshUserEmail ?? prevUserEmail) : undefined;
+
         const refreshMeta: Record<string, unknown> = {};
-        if (freshUserEmail) refreshMeta.userEmail = freshUserEmail;
+        if (userEmail) refreshMeta.userEmail = userEmail;
         if (prevClientName) refreshMeta.clientName = prevClientName;
 
         const accessTokenJwt = await sign(
@@ -1026,8 +1040,9 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
             result: "success",
             space: primarySpace,
             spaces: refreshEntries.map((e) => e.domain),
-            userEmail: freshUserEmail,
+            userEmail,
             clientName: prevClientName,
+            user_info_error: userInfoError,
         }));
 
         return c.json({
@@ -1043,19 +1058,26 @@ export function createOAuthHandlers(config: McpServerConfig, keys: SigningKeys, 
 
 // --- Helper functions ---
 
+/**
+ * `/users/myself` のメールアドレス。取れなかったときは理由（`status 429`、
+ * `no_mail_address`、`network_error`）を返し、監査イベントの `user_info_error` に載せる。
+ */
+type CurrentUserResult = { mailAddress: string } | { error: string };
+
 async function fetchCurrentUser(
     spaceHost: string,
     accessToken: string,
-): Promise<{ mailAddress: string } | null> {
+): Promise<CurrentUserResult> {
     try {
         const resp = await fetch(`https://${spaceHost}/api/v2/users/myself`, {
             headers: { Authorization: `Bearer ${accessToken}` },
         });
-        if (!resp.ok) return null;
+        if (!resp.ok) return { error: `status ${resp.status}` };
         const data = (await resp.json()) as { mailAddress?: string };
-        return { mailAddress: data.mailAddress ?? "" };
+        if (!data.mailAddress) return { error: "no_mail_address" };
+        return { mailAddress: data.mailAddress };
     } catch {
-        return null;
+        return { error: "network_error" };
     }
 }
 
