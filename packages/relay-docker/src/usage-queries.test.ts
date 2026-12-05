@@ -6,13 +6,10 @@ describe("USAGE_QUERIES", () => {
         expect(Object.keys(USAGE_QUERIES)).toEqual([...USAGE_QUERY_NAMES]);
     });
 
-    it("sets limit to the number of the last limit command", () => {
+    it("ends every query with a limit command", () => {
         for (const name of USAGE_QUERY_NAMES) {
-            const spec = USAGE_QUERIES[name];
-            const lastCommand = spec.queryString.split("\n| ").at(-1) ?? "";
-            const match = /^limit (\d+)$/.exec(lastCommand);
-            expect(match, `${name} must end with a limit command`).not.toBeNull();
-            expect(spec.limit).toBe(Number(match?.[1]));
+            const lastCommand = USAGE_QUERIES[name].queryString.split("\n| ").at(-1) ?? "";
+            expect(lastCommand, `${name} must end with a limit command`).toMatch(/^limit \d+$/);
         }
     });
 

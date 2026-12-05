@@ -11,8 +11,11 @@ export const USAGE_QUERY_NAMES: readonly UsageQueryName[] = [
 ];
 
 export interface UsageQuerySpec {
+    /**
+     * 返す行数はクエリ末尾の `limit` コマンドで決める。StartQuery の limit パラメーターは
+     * 渡さない（dedup を含むクエリに渡すと MalformedQueryException になるため）。
+     */
     queryString: string;
-    limit: number;
 }
 
 /** 文字列はすべて定数。入力値から組み立てる箇所はない。 */
@@ -25,7 +28,6 @@ export const USAGE_QUERIES: Readonly<Record<UsageQueryName, UsageQuerySpec>> = {
             "sort calls desc",
             "limit 500",
         ].join("\n| "),
-        limit: 500,
     },
     userTools: {
         queryString: [
@@ -35,7 +37,6 @@ export const USAGE_QUERIES: Readonly<Record<UsageQueryName, UsageQuerySpec>> = {
             "sort calls desc",
             "limit 5000",
         ].join("\n| "),
-        limit: 5000,
     },
     tools: {
         queryString: [
@@ -45,7 +46,6 @@ export const USAGE_QUERIES: Readonly<Record<UsageQueryName, UsageQuerySpec>> = {
             "sort calls desc",
             "limit 100",
         ].join("\n| "),
-        limit: 100,
     },
     daily: {
         queryString: [
@@ -55,7 +55,6 @@ export const USAGE_QUERIES: Readonly<Record<UsageQueryName, UsageQuerySpec>> = {
             "sort jstDay asc",
             "limit 100",
         ].join("\n| "),
-        limit: 100,
     },
     errorKinds: {
         queryString: [
@@ -65,7 +64,6 @@ export const USAGE_QUERIES: Readonly<Record<UsageQueryName, UsageQuerySpec>> = {
             "sort occurrences desc",
             "limit 50",
         ].join("\n| "),
-        limit: 50,
     },
     errorSamples: {
         queryString: [
@@ -75,6 +73,5 @@ export const USAGE_QUERIES: Readonly<Record<UsageQueryName, UsageQuerySpec>> = {
             "dedup kind, tool, messageHead",
             "limit 300",
         ].join("\n| "),
-        limit: 300,
     },
 };

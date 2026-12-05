@@ -106,9 +106,12 @@ describe("CloudWatchLogsUsageReader.getUsage", () => {
                     startTime: 1767884400,
                     endTime: 1768446000,
                     queryString: USAGE_QUERIES[name].queryString,
-                    limit: USAGE_QUERIES[name].limit,
                 }),
             );
+        }
+        // dedup を含むクエリに StartQuery の limit を渡すと MalformedQueryException になる
+        for (const [input] of startQuery.mock.calls) {
+            expect(input.limit).toBeUndefined();
         }
         expect(logger.warn).not.toHaveBeenCalled();
     }, 5000);
