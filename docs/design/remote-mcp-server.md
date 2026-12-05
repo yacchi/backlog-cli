@@ -548,6 +548,10 @@ alternation `|`, escaped only for Markdown.
 `getUsage` は 1 回の呼び出しで 20 秒の時間予算（`timeoutMs`、既定 20_000）を共有する。期限は一度だけ決め、
 同時に開始した 6 本のクエリを `Promise.allSettled` で待つ。
 
+返す行数は各クエリ末尾の `limit` コマンドで決め、StartQuery の `limit` パラメーターは渡さない。
+`dedup` を含むクエリ（`errorSamples`）にこのパラメーターを渡すと、Insights が `MalformedQueryException`
+（`unexpected symbol found limit`）で拒否するため。
+
 - タイムアウトしたクエリはセクションのエラーを `"timeout"` とする。それ以外の失敗は `"query_failed"`。
 - 失敗のたびに warn ログを 1 行出す: `{ component: "usage_reader", query, error_type, error }`。生のエラーメッセージはレポートに含めない。
 - セクションの `error` は、そのセクションに届くクエリのいずれかが失敗したときに設定される。行は組み立てられた分だけ残す。
