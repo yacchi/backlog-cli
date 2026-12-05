@@ -71,7 +71,7 @@ func (c *Comparator) buildComparisonPrompt(promptType PromptType, oldPrompt stri
 	// 結果を並べて表示
 	var comparisonText strings.Builder
 	for i := 0; i < len(oldResults) && i < len(newResults); i++ {
-		comparisonText.WriteString(fmt.Sprintf("### %s\n", oldResults[i].IssueKey))
+		fmt.Fprintf(&comparisonText, "### %s\n", oldResults[i].IssueKey)
 		comparisonText.WriteString("**入力（抜粋）:**\n" + cb + "\n")
 		comparisonText.WriteString(truncateString(oldResults[i].Input, 300))
 		comparisonText.WriteString("\n" + cb + "\n\n")

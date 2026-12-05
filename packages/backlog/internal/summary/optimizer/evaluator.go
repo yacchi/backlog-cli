@@ -173,7 +173,7 @@ func (e *Evaluator) buildEvaluationPrompt(promptType PromptType, currentPrompt s
 
 	var samplesText strings.Builder
 	for i, s := range samples {
-		samplesText.WriteString(fmt.Sprintf("### サンプル %d: %s\n", i+1, s.IssueKey))
+		fmt.Fprintf(&samplesText, "### サンプル %d: %s\n", i+1, s.IssueKey)
 		samplesText.WriteString("**入力:**\n" + cb + "\n")
 		samplesText.WriteString(truncateString(s.Input, 500))
 		samplesText.WriteString("\n" + cb + "\n")
