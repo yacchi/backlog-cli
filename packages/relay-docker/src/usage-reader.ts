@@ -57,7 +57,6 @@ export class CloudWatchLogsUsageReader implements UsageReader {
                     startTime: from,
                     endTime: to,
                     queryString: USAGE_QUERIES[name].queryString,
-                    limit: USAGE_QUERIES[name].limit,
                     deadline,
                     pollIntervalMs: this.pollIntervalMs,
                 }),
