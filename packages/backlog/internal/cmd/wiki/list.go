@@ -20,6 +20,7 @@ Examples:
   backlog wiki list
   backlog wiki list --project MYPROJECT
   backlog wiki list --search "release notes"
+  backlog wiki list -L 20
   backlog wiki list --count`,
 	RunE: runList,
 }
@@ -27,11 +28,13 @@ Examples:
 var (
 	wikiListCount  bool
 	wikiListSearch string
+	wikiListLimit  int
 )
 
 func init() {
 	listCmd.Flags().BoolVar(&wikiListCount, "count", false, "Show only the count of wiki pages")
 	listCmd.Flags().StringVarP(&wikiListSearch, "search", "S", "", "Search wiki pages by keyword (name and content)")
+	listCmd.Flags().IntVarP(&wikiListLimit, "limit", "L", 0, "Maximum number of wiki pages to show (0 = all; ignored with --count)")
 }
 
 func runList(c *cobra.Command, args []string) error {
@@ -69,6 +72,10 @@ func runList(c *cobra.Command, args []string) error {
 	wikis, err := client.GetWikis(c.Context(), projectKey, wikiListSearch)
 	if err != nil {
 		return fmt.Errorf("failed to get wiki pages: %w", err)
+	}
+
+	if wikiListLimit > 0 && len(wikis) > wikiListLimit {
+		wikis = wikis[:wikiListLimit]
 	}
 
 	// 出力

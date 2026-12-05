@@ -21,7 +21,8 @@ Triggered automatically by issue key patterns: `[A-Z0-9_]+-[0-9]+` — a project
 - `backlog issue list` (alias `ls`) — list/filter issues. `-L 0` fetches ALL via auto-pagination. Filters follow gh: `-s open|closed|all`, `-a`/`-A @me`, `-T` type, `-l` category, `-m` milestone, `-S` search, `--mine`, `--count`.
 - `backlog issue create` (alias `new`) — see **Creating an issue** below.
 - `backlog issue comment <key>` — add (`-b` / `-F -` / `--editor`), edit (`--edit-last` / `--edit <id>`), or delete (`--delete-last`) a comment.
-- `backlog issue edit <key>` — update fields: `-t`, `-b`, `-a`, `--status`, `--priority`, `--due`, `--milestone`, and `--category` / `--add-category` / `--remove-category`. **Patch mode**: `--patch '{"find":"old","replace":"new"}'`, `--append`, `--prepend`, `--safe`. See "Patch Editing" below.
+- `backlog issue comment list <key>` — list comments. `-L/--limit` (default 20, 0 = all), `--order asc|desc` (default desc). Supports `--json`/`--jq`.
+- `backlog issue edit <key>` — update fields: `-t`, `-b`, `-a`, `--status` / `--priority` (ID or name), `--due`, `--milestone`, and `--category` / `--add-category` / `--remove-category`. **Patch mode**: `--patch '{"find":"old","replace":"new"}'`, `--append`, `--prepend`, `--safe`. See "Patch Editing" below.
 - `backlog issue close <key>` / `reopen <key>` — change state; `-c` adds a comment, `--resolution` on close.
 - `backlog issue delete <key>` — **irreversible**; requires admin or project-admin. `--yes` skips confirmation.
 - `backlog issue status` — issues relevant to you (assigned, created, recently updated).
@@ -33,8 +34,11 @@ Non-interactive create (MCP/script) requires **3 values resolved first**:
 | Required   | Flag         | Accepts                  | Resolve with                                    |
 |------------|--------------|--------------------------|-------------------------------------------------|
 | Issue type | `--type`     | ID or name               | `backlog issue-type list --json`                |
-| Priority   | `--priority` | ID only                  | `backlog priority list --json` (2=高, 3=中, 4=低) |
+| Priority   | `--priority` | ID or name               | `backlog priority list --json` (2=高, 3=中, 4=低) |
 | Assignee   | `--assignee` | ID, userId, name, `@me`  | `backlog user list --json`, or `@me` for self   |
+
+`--priority` / `--status` take one value (no commas). Numeric IDs skip the name lookup. Names: `--priority 中`, `--status 完了`.
+`backlog user list` also works for non-admin users: it falls back to members of the projects you can access (a stderr Note is printed in table mode only).
 
 ```bash
 backlog issue create -t "Title" -b "Desc" --type Bug --priority 3 --assignee @me
@@ -61,7 +65,8 @@ For long bodies use `--body-file`; attach files with `--attach` (repeatable).
 - **notification** (alias `notif`) — `list`/`read <id>`.
 - **watching** (alias `watch`) — `list`/`add <key>`/`remove <key>`.
 - **ai** — `prompt optimize`/`prompt apply` (tune AI summary prompts).
-- **api** — direct authenticated requests like `gh api` (`-X`, `-F`, `-i`, `--input -`, `-s`).
+- **api** — direct authenticated requests like `gh api` (`-X`, `-F`, `-i`, `--input -`, `-s`). METHOD is optional and may come first: `backlog api [METHOD] <endpoint>` (GET/POST/PUT/PATCH/DELETE, case-insensitive, same as `-X`), e.g. `backlog api GET /api/v2/issues/PROJ-1/comments --jq '.[0].id'`. Read-only mode still blocks non-GET methods.
+- `-L` is the `--limit` shorthand on every list command (`project list` / `wiki list` default 0 = all).
 - **markdown migrate** — `init`/`list`/`status`/`apply`/`rollback`/`clean`/`snapshot`; `backlog markdown logs` for conversion logs.
 
 ## Patch Editing (Wiki, Issue Description & Document)

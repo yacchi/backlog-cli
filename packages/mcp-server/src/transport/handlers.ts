@@ -195,14 +195,16 @@ Flags accept names (case-insensitive, fuzzy): --priority high (=高), --type bug
         description:
             `Execute a read-only Python analysis script with backlog() helper. Only read commands (list, view, GET API calls) are allowed — write operations are blocked. Use for multi-step data retrieval, aggregation, filtering, and reporting across multiple API calls in one round trip. Python standard library available (json, datetime, re, collections, etc.). ${CLI_REF_HINT}
 
-IMPORTANT: backlog() takes CLI subcommand args as a string, NOT HTTP methods. Correct: backlog('issue list -p PROJ --json=issueKey,summary'). Wrong: backlog('GET /api/v2/issues'). The return value from backlog() with --json is already a parsed dict/list — do NOT call json.loads() on it.`,
+IMPORTANT: backlog() takes CLI subcommand args as a string, NOT HTTP methods. Correct: backlog('issue list -p PROJ --json=issueKey,summary'). Wrong: backlog('GET /api/v2/issues'). The return value from backlog() with --json is already a parsed dict/list — do NOT call json.loads() on it.
+
+backlog() is a normal synchronous function — no await needed. Call it anywhere an expression is allowed: inside def functions, lambdas, loops and list/dict comprehensions, and use subscripts or methods directly on its result, e.g. backlog('issue view PROJ-1')[:2000] or backlog('issue list -p PROJ --json=issueKey')[0]['issueKey'].`,
         inputSchema: {
             type: "object" as const,
             properties: {
                 script: {
                     type: "string" as const,
                     description:
-                        "Python code. backlog(args) runs a CLI command and returns the result (parsed JSON with --json, or text). print() output is returned to the user; if no print(), the last expression value is used as fallback. Read-only commands only.",
+                        "Python code. backlog(args) runs a CLI command and returns the result (parsed JSON with --json, or text). It is synchronous (no await) and usable inside functions and comprehensions. print() output is returned to the user; if no print(), the last expression value is used as fallback. Read-only commands only.",
                 },
                 space: SPACE_PROP,
                 files: FILES_SCHEMA,
@@ -250,14 +252,18 @@ Wiki commands require numeric IDs: use 'wiki list' first, then 'wiki view ID'.`,
     {
         name: "backlog_mutate_script",
         description:
-            `Execute Python in a sandboxed environment with backlog() helper. Use for chaining multiple CLI calls including write operations (create, update, delete). Python standard library available (json, datetime, re, collections, etc.). Dangerous modules (os, subprocess, socket, etc.) are blocked. For multi-line text content (issue body, comments, wiki content), use the files parameter with --body-file $file[N] instead of inline -b/--body to avoid escaping issues. ${CLI_REF_HINT}`,
+            `Execute Python in a sandboxed environment with backlog() helper. Use for chaining multiple CLI calls including write operations (create, update, delete). Python standard library available (json, datetime, re, collections, etc.). Dangerous modules (os, subprocess, socket, etc.) are blocked. For multi-line text content (issue body, comments, wiki content), use the files parameter with --body-file $file[N] instead of inline -b/--body to avoid escaping issues.
+
+backlog() is a normal synchronous function — no await needed. Call it anywhere an expression is allowed: inside def functions, lambdas, loops and list/dict comprehensions, and use subscripts or methods directly on its result, e.g. backlog('issue view PROJ-1')[:2000] or backlog('issue list -p PROJ --json=issueKey')[0]['issueKey'].
+
+${CLI_REF_HINT}`,
         inputSchema: {
             type: "object" as const,
             properties: {
                 script: {
                     type: "string" as const,
                     description:
-                        "Python code. backlog(args) runs a CLI command and returns the result (parsed JSON with --json, or text). print() output is returned to the user; if no print(), the last expression value is used as fallback.",
+                        "Python code. backlog(args) runs a CLI command and returns the result (parsed JSON with --json, or text). It is synchronous (no await) and usable inside functions and comprehensions. print() output is returned to the user; if no print(), the last expression value is used as fallback.",
                 },
                 space: SPACE_PROP,
                 files: FILES_SCHEMA,
@@ -711,7 +717,7 @@ export function createTransportHandlers(
                     }
 
                     const result = await executeBacklogCommand(
-                        "api /api/v2/users",
+                        "user list --json",
                         effectiveToken,
                         { readOnly: true, binPath: options?.binPath },
                     );

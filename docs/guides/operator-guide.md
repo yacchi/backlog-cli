@@ -53,7 +53,7 @@
 | `backlog_query` | 読み取り系の CLI コマンドを実行 |
 | `backlog_mutate` | 書き込み系の CLI コマンドを実行 |
 | `backlog_query_script` / `backlog_mutate_script` | Python サンドボックスで複数のコマンドをまとめて実行（`script.enabled` のときのみ） |
-| `who` | ログイン中のユーザーとスペース |
+| `who` | ログイン中のユーザーとスペース。名前・ID・メールで検索すると `user list` 経由で探す（管理者以外は参加プロジェクトのメンバーから検索） |
 
 ツールは内部で `backlog` CLI を実行します。そのため CLI に機能を足せば、MCP からもそのまま使えます。
 

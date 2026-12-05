@@ -6,14 +6,15 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/http"
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 
 	"github.com/spf13/cobra"
-	internalapi "github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
 	"golang.org/x/term"
 )
@@ -27,14 +28,23 @@ var (
 	includeResp bool
 )
 
+var supportedMethods = []string{"GET", "POST", "PUT", "PATCH", "DELETE"}
+
+func isHTTPMethod(s string) bool {
+	return slices.Contains(supportedMethods, strings.ToUpper(s))
+}
+
 // APICmd is the root command for api operations
 var APICmd = &cobra.Command{
-	Use:   "api <endpoint>",
+	Use:   "api [METHOD] <endpoint>",
 	Short: "Make an authenticated API request",
 	Long: `Make an authenticated API request to the Backlog API.
 
 The endpoint argument should be a full API path starting with /api/v2 (or other versions).
 The path will be prefixed with "https://{space}.{domain}".
+
+The HTTP method may be given as an optional first argument (GET, POST, PUT, PATCH, DELETE,
+case-insensitive); it is equivalent to -X. When both are given they must agree.
 
 Pass one or more -F/--field values in key=value format to add parameters.
 The -F flag has type conversion based on value format:
@@ -50,6 +60,12 @@ Examples:
   # Get issues with query parameters
   backlog api /api/v2/issues -F "projectId[]=12345" -F "count=10"
 
+  # Get comments of an issue, with the method as the first argument
+  backlog api GET /api/v2/issues/PROJ-1/comments --jq '.[0].id'
+
+  # Create an issue with POST (method names are case-insensitive)
+  backlog api post /api/v2/issues -F projectId=1 -F summary=x
+
   # Create an issue with POST
   backlog api /api/v2/issues -X POST -F "projectId=12345" -F "summary=New Issue" -F "issueTypeId=1" -F "priorityId=3"
 
@@ -58,7 +74,7 @@ Examples:
 
   # Pass request body from stdin
   echo '{"name":"test"}' | backlog api /api/v2/projects -X POST --input -`,
-	Args: cobra.ExactArgs(1),
+	Args: cobra.RangeArgs(1, 2),
 	RunE: runAPI,
 }
 
@@ -72,7 +88,7 @@ Use the appropriate download subcommand with --link instead:
   backlog wiki attachment download 100 42 --link
   backlog file download 999 -p PROJ --link`
 	}
-	APICmd.Flags().StringVarP(&method, "method", "X", "GET", "HTTP method to use (GET, POST, PATCH, DELETE)")
+	APICmd.Flags().StringVarP(&method, "method", "X", "GET", "HTTP method to use (GET, POST, PUT, PATCH, DELETE); may also be given as the first argument")
 	APICmd.Flags().StringArrayVar(&rawFields, "raw-field", nil, "Add a string parameter in key=value format")
 	APICmd.Flags().StringArrayVarP(&typedFields, "field", "F", nil, "Add a typed parameter in key=value format (integers, booleans auto-converted; @file reads value from file)")
 	APICmd.Flags().StringVar(&inputFile, "input", "", "Read request body from file (use - for stdin)")
@@ -80,25 +96,50 @@ Use the appropriate download subcommand with --link instead:
 	APICmd.Flags().BoolVarP(&includeResp, "include", "i", false, "Include response headers in output")
 }
 
-func runAPI(cmd *cobra.Command, args []string) error {
-	client, cfg, err := cmdutil.GetAPIClient(cmd)
-	if err != nil {
-		return err
+// resolveMethodAndEndpoint determines the effective HTTP method and endpoint from the
+// positional arguments and the -X flag value. It performs no I/O.
+func resolveMethodAndEndpoint(args []string, flagMethod string, flagChanged bool) (string, string, error) {
+	var httpMethod, endpoint string
+
+	switch len(args) {
+	case 1:
+		if isHTTPMethod(args[0]) {
+			return "", "", fmt.Errorf("missing endpoint after method %s", strings.ToUpper(args[0]))
+		}
+		httpMethod = strings.ToUpper(flagMethod)
+		endpoint = args[0]
+	case 2:
+		if !isHTTPMethod(args[0]) {
+			return "", "", fmt.Errorf("invalid HTTP method \"%s\": expected one of %s", args[0], strings.Join(supportedMethods, ", "))
+		}
+		pos := strings.ToUpper(args[0])
+		if flagChanged && strings.ToUpper(flagMethod) != pos {
+			return "", "", fmt.Errorf("conflicting HTTP methods: %s (argument) and %s (-X)", pos, strings.ToUpper(flagMethod))
+		}
+		httpMethod = pos
+		endpoint = args[1]
+	default:
+		return "", "", fmt.Errorf("accepts 1 or 2 arg(s), received %d", len(args))
 	}
 
-	profile := cfg.CurrentProfile()
+	if !slices.Contains(supportedMethods, httpMethod) {
+		return "", "", fmt.Errorf("unsupported HTTP method: %s", httpMethod)
+	}
 
-	endpoint := args[0]
 	if !strings.HasPrefix(endpoint, "/") {
 		endpoint = "/" + endpoint
 	}
 
-	// Parse fields for query parameters or form data
+	return httpMethod, endpoint, nil
+}
+
+// buildParams parses -raw-field and -F values into query parameters (GET) or form data (other methods).
+func buildParams(httpMethod string, raw, typed []string) (url.Values, url.Values, error) {
 	queryParams := url.Values{}
 	formData := url.Values{}
 
 	addField := func(key, value string) {
-		if method == "GET" {
+		if httpMethod == "GET" {
 			queryParams.Add(key, value)
 		} else {
 			formData.Add(key, value)
@@ -106,27 +147,48 @@ func runAPI(cmd *cobra.Command, args []string) error {
 	}
 
 	// -f/--raw-field: string values as-is
-	for _, field := range rawFields {
+	for _, field := range raw {
 		parts := strings.SplitN(field, "=", 2)
 		if len(parts) != 2 {
-			return fmt.Errorf("invalid field format: %s (expected key=value)", field)
+			return nil, nil, fmt.Errorf("invalid field format: %s (expected key=value)", field)
 		}
 		addField(parts[0], parts[1])
 	}
 
 	// -F/--field: type conversion (integers, booleans; @file reads from file)
-	for _, field := range typedFields {
+	for _, field := range typed {
 		parts := strings.SplitN(field, "=", 2)
 		if len(parts) != 2 {
-			return fmt.Errorf("invalid field format: %s (expected key=value)", field)
+			return nil, nil, fmt.Errorf("invalid field format: %s (expected key=value)", field)
 		}
 		key, value := parts[0], parts[1]
 
 		resolved, err := resolveTypedValue(value)
 		if err != nil {
-			return fmt.Errorf("field %s: %w", key, err)
+			return nil, nil, fmt.Errorf("field %s: %w", key, err)
 		}
 		addField(key, resolved)
+	}
+
+	return queryParams, formData, nil
+}
+
+func runAPI(cmd *cobra.Command, args []string) error {
+	httpMethod, endpoint, err := resolveMethodAndEndpoint(args, method, cmd.Flags().Changed("method"))
+	if err != nil {
+		return err
+	}
+
+	client, cfg, err := cmdutil.GetAPIClient(cmd)
+	if err != nil {
+		return err
+	}
+
+	profile := cfg.CurrentProfile()
+
+	queryParams, formData, err := buildParams(httpMethod, rawFields, typedFields)
+	if err != nil {
+		return err
 	}
 
 	// Handle input from file/stdin for request body
@@ -144,7 +206,7 @@ func runAPI(cmd *cobra.Command, args []string) error {
 		}
 	}
 
-	if cmdutil.IsMCPMode() && method == "GET" {
+	if cmdutil.IsMCPMode() && httpMethod == "GET" {
 		if isBinaryEndpoint(endpoint) {
 			apiPath := strings.TrimPrefix(endpoint, "/api/v2")
 			meta := cmdutil.DownloadRedirect{
@@ -159,28 +221,7 @@ func runAPI(cmd *cobra.Command, args []string) error {
 	ctx := cmd.Context()
 
 	// Make the request
-	var resp *httpResponse
-	switch strings.ToUpper(method) {
-	case "GET":
-		resp, err = doGetRequest(ctx, client, endpoint, queryParams)
-	case "POST":
-		if requestBody != nil {
-			resp, err = doJSONRequest(ctx, client, "POST", endpoint, requestBody)
-		} else {
-			resp, err = doFormRequest(ctx, client, "POST", endpoint, formData)
-		}
-	case "PATCH":
-		if requestBody != nil {
-			resp, err = doJSONRequest(ctx, client, "PATCH", endpoint, requestBody)
-		} else {
-			resp, err = doFormRequest(ctx, client, "PATCH", endpoint, formData)
-		}
-	case "DELETE":
-		resp, err = doDeleteRequest(ctx, client, endpoint)
-	default:
-		return fmt.Errorf("unsupported HTTP method: %s", method)
-	}
-
+	resp, err := doRequest(ctx, client, httpMethod, endpoint, queryParams, formData, requestBody)
 	if err != nil {
 		return fmt.Errorf("API request failed: %w", err)
 	}
@@ -245,8 +286,31 @@ type httpResponse struct {
 	Body       []byte
 }
 
-func doGetRequest(ctx context.Context, client *internalapi.Client, path string, query url.Values) (*httpResponse, error) {
-	resp, err := client.RawRequest(ctx, "GET", path, query, nil, "")
+// rawRequester is the subset of *internalapi.Client used to send API requests.
+type rawRequester interface {
+	RawRequest(ctx context.Context, method, path string, query url.Values, body io.Reader, contentType string) (*http.Response, error)
+}
+
+// doRequest sends the request for the resolved method. GET sends fields as query parameters;
+// POST, PUT and PATCH send the --input body as JSON when given, otherwise form fields.
+func doRequest(ctx context.Context, client rawRequester, method, endpoint string, query, form url.Values, body io.Reader) (*httpResponse, error) {
+	switch method {
+	case "GET":
+		return doRawRequest(ctx, client, method, endpoint, query, nil, "")
+	case "POST", "PUT", "PATCH":
+		if body != nil {
+			return doJSONRequest(ctx, client, method, endpoint, body)
+		}
+		return doRawRequest(ctx, client, method, endpoint, nil, strings.NewReader(form.Encode()), "application/x-www-form-urlencoded")
+	case "DELETE":
+		return doRawRequest(ctx, client, method, endpoint, nil, nil, "")
+	default:
+		return nil, fmt.Errorf("unsupported HTTP method: %s", method)
+	}
+}
+
+func doRawRequest(ctx context.Context, client rawRequester, method, path string, query url.Values, body io.Reader, contentType string) (*httpResponse, error) {
+	resp, err := client.RawRequest(ctx, method, path, query, body, contentType)
 	if err != nil {
 		return nil, err
 	}
@@ -264,26 +328,7 @@ func doGetRequest(ctx context.Context, client *internalapi.Client, path string, 
 	}, nil
 }
 
-func doFormRequest(ctx context.Context, client *internalapi.Client, method, path string, data url.Values) (*httpResponse, error) {
-	resp, err := client.RawRequest(ctx, method, path, nil, strings.NewReader(data.Encode()), "application/x-www-form-urlencoded")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return &httpResponse{
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Header,
-		Body:       respBody,
-	}, nil
-}
-
-func doJSONRequest(ctx context.Context, client *internalapi.Client, method, path string, body io.Reader) (*httpResponse, error) {
+func doJSONRequest(ctx context.Context, client rawRequester, method, path string, body io.Reader) (*httpResponse, error) {
 	// Read the body content
 	bodyBytes, err := io.ReadAll(body)
 	if err != nil {
@@ -296,41 +341,7 @@ func doJSONRequest(ctx context.Context, client *internalapi.Client, method, path
 		return nil, fmt.Errorf("invalid JSON: %w", err)
 	}
 
-	resp, err := client.RawRequest(ctx, method, path, nil, bytes.NewReader(bodyBytes), "application/json")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return &httpResponse{
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Header,
-		Body:       respBody,
-	}, nil
-}
-
-func doDeleteRequest(ctx context.Context, client *internalapi.Client, path string) (*httpResponse, error) {
-	resp, err := client.RawRequest(ctx, "DELETE", path, nil, nil, "")
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = resp.Body.Close() }()
-
-	respBody, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return nil, err
-	}
-
-	return &httpResponse{
-		StatusCode: resp.StatusCode,
-		Headers:    resp.Header,
-		Body:       respBody,
-	}, nil
+	return doRawRequest(ctx, client, method, path, nil, bytes.NewReader(bodyBytes), "application/json")
 }
 
 var binaryEndpointPatterns = []*regexp.Regexp{

@@ -132,7 +132,7 @@ func init() {
 	migrateRollbackCmd.Flags().StringSliceVar(&rollbackTargets, "targets", nil, "Rollback target item keys (issue key, wiki id, issue type id)")
 	migrateRollbackCmd.Flags().StringSliceVar(&rollbackTypes, "types", nil, "Rollback target types (issue,wiki,issue_type). Default: all")
 	migrateListCmd.Flags().BoolVar(&listDiff, "diff", false, "Show diffs for changed items")
-	migrateLogsCmd.Flags().IntVar(&migrateLogsLimit, "limit", 0, "Limit number of log entries (0 = all)")
+	migrateLogsCmd.Flags().IntVarP(&migrateLogsLimit, "limit", "L", 0, "Limit number of log entries (0 = all)")
 	migrateLogsCmd.Flags().BoolVar(&migrateLogsAll, "all", false, "Include no-change entries")
 	migrateCleanCmd.Flags().BoolVar(&migrateCleanForce, "force", false, "Remove workspace without confirmation")
 	migrateSnapshotCmd.Flags().BoolVar(&snapshotAppend, "append", false, "Append new items to an existing workspace")

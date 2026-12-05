@@ -46,6 +46,9 @@ Examples:
   # Non-interactive mode
   backlog issue create --title "Bug fix" --body "Details here" --type Bug --priority 3 --assignee @me
 
+  # Set the priority by name (高/中/低, or high/medium/low) instead of its ID
+  backlog issue create --title "Bug fix" --type Bug --priority 中
+
   # Read body from file
   backlog issue create --title "Feature" --body-file spec.md
 
@@ -71,7 +74,7 @@ var (
 	createBody        string
 	createBodyFile    string
 	createType        string
-	createPriority    int
+	createPriority    string
 	createAssignee    string
 	createDueDate     string
 	createEditor      bool
@@ -84,7 +87,7 @@ var (
 type createPromptState struct {
 	Title    string
 	Type     string
-	Priority int
+	Priority string
 }
 
 func init() {
@@ -92,7 +95,7 @@ func init() {
 	createCmd.Flags().StringVarP(&createBody, "body", "b", "", "Issue body (description)")
 	createCmd.Flags().StringVarP(&createBodyFile, "body-file", "F", "", "Read body text from file (use \"-\" to read from standard input)")
 	createCmd.Flags().StringVar(&createType, "type", "", "Issue type ID or name")
-	createCmd.Flags().IntVar(&createPriority, "priority", 0, "Priority ID")
+	createCmd.Flags().StringVar(&createPriority, "priority", "", "Priority ID or name (e.g. 3, 中, high)")
 	createCmd.Flags().StringVarP(&createAssignee, "assignee", "a", "", "Assignee (user ID, userId, display name, or @me)")
 	createCmd.Flags().StringVar(&createDueDate, "due", "", "Due date (YYYY-MM-DD)")
 	createCmd.Flags().BoolVarP(&createEditor, "editor", "e", false, "Open editor to write the body")
@@ -184,8 +187,14 @@ func runCreate(c *cobra.Command, args []string) error {
 	}
 
 	// 優先度
-	if createPriority > 0 {
-		input.PriorityID = createPriority
+	priorityID, err := resolveSingleFlagID(ctx, func(ctx context.Context, v string) ([]int, error) {
+		return cmdutil.ResolvePriorityIDs(ctx, client, v)
+	}, "priority", createPriority)
+	if err != nil {
+		return err
+	}
+	if priorityID > 0 {
+		input.PriorityID = priorityID
 	} else if interactive {
 		// デフォルトは「中」(ID=3)
 		priorityOpts := []ui.SelectOption{
@@ -323,7 +332,7 @@ func validateNonInteractiveCreateFlags(state createPromptState, issueTypes []api
 	if state.Type == "" {
 		missing = append(missing, "--type")
 	}
-	if state.Priority <= 0 {
+	if strings.TrimSpace(state.Priority) == "" {
 		missing = append(missing, "--priority")
 	}
 	if len(missing) == 0 {
@@ -353,6 +362,7 @@ func validateNonInteractiveCreateFlags(state createPromptState, issueTypes []api
 			"  --priority 2 # 高",
 			"  --priority 3 # 中",
 			"  --priority 4 # 低",
+			"  Names are accepted too, e.g. --priority 中 or --priority high",
 		)
 	}
 
@@ -376,6 +386,33 @@ func resolveParentIssueID(ctx context.Context, resolve func(ctx context.Context,
 	}
 	if len(ids) == 0 {
 		return 0, fmt.Errorf("failed to resolve parent issue %q", value)
+	}
+	return ids[0], nil
+}
+
+// resolveSingleFlagID resolves the value of a single-valued flag (flag is the
+// flag name without dashes, e.g. "priority") to one numeric ID. Numeric input
+// is used as-is without calling resolve; names go through resolve, which is
+// normally a cmdutil.Resolve*IDs function bound to a live API client. An empty
+// value (after trimming) returns 0 without calling resolve, and 0 means "flag
+// not set" to callers.
+func resolveSingleFlagID(ctx context.Context, resolve func(ctx context.Context, value string) ([]int, error), flag, value string) (int, error) {
+	v := strings.TrimSpace(value)
+	if v == "" {
+		return 0, nil
+	}
+	if strings.Contains(v, ",") {
+		return 0, fmt.Errorf("--%s accepts a single value, got %q", flag, v)
+	}
+	if n, err := strconv.Atoi(v); err == nil && n > 0 {
+		return n, nil
+	}
+	ids, err := resolve(ctx, v)
+	if err != nil {
+		return 0, fmt.Errorf("failed to resolve --%s %q: %w", flag, v, err)
+	}
+	if len(ids) != 1 {
+		return 0, fmt.Errorf("failed to resolve --%s %q", flag, v)
 	}
 	return ids[0], nil
 }

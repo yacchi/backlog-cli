@@ -72,6 +72,8 @@ async function createRunScript(
         workerPath: process.env[ENV_VARS.SANDBOX_WORKER_PATH],
         binPath: process.env[ENV_VARS.BACKLOG_BIN_PATH],
       });
+      // 初回 run_script の起動待ちを避けるため、ワーカーを先行起動する（完了は待たない）。
+      cachedSandbox.warmUp();
       process.on("SIGTERM", () => cachedSandbox?.shutdown());
       process.on("SIGINT", () => cachedSandbox?.shutdown());
     } catch (err) {

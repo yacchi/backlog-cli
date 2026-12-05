@@ -1,4 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { mkdtemp, writeFile, chmod, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { createMcpApp } from "../index.js";
 import { loadSigningKeys, signToken } from "../crypto/jwt.js";
 import { seal } from "../crypto/secret.js";
@@ -310,6 +313,106 @@ describe("MCP transport — tools/call backlog_help", () => {
             arguments: { command: "nonexistent_command" },
         });
         expect(res.result.content[0].text).toContain("Backlog CLI Reference");
+    });
+});
+
+describe("MCP transport — tools/call who", () => {
+    const CODE5_LINE = "Error: failed to get users: API error (status 403): You do not have permission. (code: 5)";
+    const USERS = [
+        { id: 1, userId: "alice", name: "Alice Smith", roleType: 2, lang: "ja", mailAddress: "alice@example.com" },
+        { id: 2, userId: "bob", name: "山田 太郎", roleType: 2, lang: "ja", mailAddress: "yamada@example.jp" },
+    ];
+    const SEARCH_CASES: Array<[string, number[]]> = [
+        ["ALICE", [0]],
+        ["BoB", [1]],
+        ["example.JP", [1]],
+        ["山田", [1]],
+        ["example", [0, 1]],
+    ];
+
+    let fakeDir: string;
+    let okBin: string;
+    let failBin: string;
+
+    beforeAll(async () => {
+        fakeDir = await mkdtemp(join(tmpdir(), "backlog-who-"));
+        okBin = join(fakeDir, "ok");
+        failBin = join(fakeDir, "fail");
+
+        // Fake CLI: only `user list --json` and `whoami --json` succeed. Anything else
+        // (including the old `api /api/v2/users`) fails with the logged code-5 error.
+        const okSrc = [
+            `#!${process.execPath}`,
+            `const args = process.argv.slice(2).join(" ");`,
+            `if (args === "user list --json") {`,
+            `    process.stdout.write(${JSON.stringify(JSON.stringify(USERS))});`,
+            `} else if (args === "whoami --json") {`,
+            `    process.stdout.write(${JSON.stringify(JSON.stringify({ id: 1, userId: "alice", name: "Alice Smith" }))});`,
+            `} else {`,
+            `    process.stderr.write(${JSON.stringify(CODE5_LINE + "\n")});`,
+            `    process.exitCode = 1;`,
+            `}`,
+            ``,
+        ].join("\n");
+        const failSrc = [
+            `#!${process.execPath}`,
+            `process.stderr.write(${JSON.stringify(CODE5_LINE + "\n")});`,
+            `process.exitCode = 1;`,
+            ``,
+        ].join("\n");
+
+        await writeFile(okBin, okSrc, { mode: 0o755 });
+        await chmod(okBin, 0o755);
+        await writeFile(failBin, failSrc, { mode: 0o755 });
+        await chmod(failBin, 0o755);
+    });
+
+    afterAll(async () => {
+        await rm(fakeDir, { recursive: true, force: true });
+    });
+
+    it.each(SEARCH_CASES)("matches name, userId or mailAddress case-insensitively: %s", async (query, indexes) => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig(), binPath: okBin });
+        const res = await jsonRpcRequest<ToolCallResult>(app, "tools/call", {
+            name: "who",
+            arguments: { query },
+        });
+        expect(res.result.isError).toBeUndefined();
+        expect(JSON.parse(res.result.content[0].text)).toEqual(indexes.map((i) => USERS[i]));
+    });
+
+    it("reports no match as plain text, not an error", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig(), binPath: okBin });
+        const res = await jsonRpcRequest<ToolCallResult>(app, "tools/call", {
+            name: "who",
+            arguments: { query: "nobody" },
+        });
+        expect(res.result.isError).toBeUndefined();
+        expect(res.result.content[0].text).toBe('No users found matching "nobody"');
+    });
+
+    it("returns the whoami result when no query is given", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig(), binPath: okBin });
+        const res = await jsonRpcRequest<ToolCallResult>(app, "tools/call", {
+            name: "who",
+            arguments: {},
+        });
+        expect(res.result.isError).toBe(false);
+        expect(JSON.parse(res.result.content[0].text)).toEqual({ id: 1, userId: "alice", name: "Alice Smith" });
+    });
+
+    it("surfaces a non-zero CLI exit as an error with the CLI output", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig(), binPath: failBin });
+        const res = await jsonRpcRequest<ToolCallResult>(app, "tools/call", {
+            name: "who",
+            arguments: { query: "alice" },
+        });
+        expect(res.result.isError).toBe(true);
+        expect(res.result.content[0].text).toBe(CODE5_LINE + "\n");
     });
 });
 

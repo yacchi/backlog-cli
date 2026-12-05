@@ -8,6 +8,7 @@
 
 実装: `packages/backlog/internal/cmd/root.go`
 
+- `backlog api ...`
 - `backlog auth ...`
 - `backlog config ...`
 - `backlog issue ...`
@@ -15,6 +16,7 @@
 - `backlog markdown ...`
 - `backlog pr ...`
 - `backlog project ...`
+- `backlog user ...`
 - `backlog wiki ...`
 
 ## 設定の読み込み
@@ -40,6 +42,7 @@
   末尾に `: <MoreInfo>` が付く。
 - `HandleError`（`internal/cmd/errors.go`）は `AsAPIError` を使い、401/403/404/429 の扱いと終了コードを維持する。
   `moreInfo` がある場合はメッセージを `<Message>: <MoreInfo>`、ない場合は `<Message>` として表示する。
+- 利用ログ起点で変更したコマンドの契約は末尾の「利用ログ起点の CLI 契約」を参照。
 
 ## 出力/UI
 
@@ -52,4 +55,74 @@
 - `packages/web/`: SPA（`go:embed`）
 
 詳細は `docs/design/auth-flow.md` を参照。
+
+## 利用ログ起点の CLI 契約
+
+利用ログで失敗が多かったコマンドの現行の契約です。
+
+### issue の priority / status（単一値の名前・ID 解決）
+
+- 対象: `issue create --priority`、`issue edit --priority`、`issue edit --status`。いずれも単一の ID または名前を受け取ります（StringVar）。
+- 解決順:
+  1. 前後の空白を trim し、空なら未指定として扱う
+  2. カンマを含む場合は `--<flag> accepts a single value, got "<value>"` を返す
+  3. 正の整数はそのまま ID として使う（API リクエストなし）
+  4. それ以外は `cmdutil.ResolveNamedID` の規則（完全一致、alias の high/medium/low、一意な前方一致・部分一致）で解決する
+- 解決エラーは `failed to resolve --<flag> "<value>": %w` でラップします。
+- status 名は課題のプロジェクトに対して解決します。プロジェクトは課題キーから得られるキーを使い、なければ取得した課題のプロジェクトを使います。
+
+### issue comment list
+
+- `backlog issue comment list <issue-key>`
+- `--limit` / `-L`: 既定 20。0 は全件。
+- `--order asc|desc`: 既定 desc。
+- limit が 1〜100 の場合は 1 リクエストで取得します。それ以外はページングして取得し、上限で切り詰めます。
+- JSON 出力は profile の fields / jq / template に従います。
+- テーブル列は ID, AUTHOR, CREATED, CONTENT です。
+- 0 件の場合は stderr に `No comments found` を出力します。
+
+### `-L` の規約
+
+- すべての `--limit` フラグに短縮形 `-L` を付けます。
+- 既定値は次のとおりです。
+
+| コマンド | 既定の `--limit` | 備考 |
+|---|---|---|
+| `project list` | 0（全件） | クライアント側で切り詰め |
+| `wiki list` | 0（全件） | クライアント側で切り詰め。`--count` 指定時は無視 |
+| `issue comment list` | 20 | 上記「issue comment list」を参照 |
+| `markdown logs` | 50 | |
+| `markdown migrate logs` | 0（全件） | |
+
+- `-L` の付与は、rootCmd 配下のコマンドを走査するガードテストで検証します。
+
+### `backlog api`
+
+- 形式: `backlog api [METHOD] <endpoint>`。引数は 1〜2 個です（`cobra.RangeArgs(1, 2)`）。
+- METHOD は GET / POST / PUT / PATCH / DELETE のいずれかで、大文字小文字は区別しません。`-X` と同等に扱います。
+- METHOD は大文字に正規化してから使います。PUT は PATCH と同様に送信します。
+- エラー:
+  - `invalid HTTP method "<arg>": expected one of GET, POST, PUT, PATCH, DELETE`
+  - `conflicting HTTP methods: <POSITIONAL> (argument) and <FLAG> (-X)`
+  - `missing endpoint after method <METHOD>`
+- 読み取り専用モードの制限は、METHOD をどの方法で指定しても `api.ReadOnlyTransport` が適用します（`HTTP <METHOD> is not allowed in read-only mode`）。
+
+### `user list` のフォールバック
+
+- 通常は `GetUsers` でスペースの全ユーザーを取得します。
+- `GetUsers` が HTTP 403 または Backlog エラーコード 5（UnauthorizedOperation）を返した場合のみ、次のフォールバックを行います。
+  1. `GetProjects` で参加プロジェクトを取得（アーカイブ済みを含む）
+  2. 各プロジェクトに `GetProjectUsers` を実行（同時実行数は最大 4）
+     - プロジェクト単位の 403 / 404 はスキップします
+     - それ以外のエラーは `failed to get project members: %w` で失敗します
+  3. 結果を id で重複排除し、id 順にソートします
+- `--search` は通常経路・フォールバック経路の両方に適用します。
+- `GetUsers` のその他のエラーは変更せず、`failed to get users: %w` で返します。
+- 出力:
+  - JSON: `backlog.User` の配列 1 つを出力します。JSON モードでは stderr に何も出しません。`nulabAccount` / `lastLoginTime` は値がない場合に省略されます。
+  - テーブル: フォールバック時のみ、テーブルの前に stderr へ次の 1 行を出力します。
+
+    ```
+    Note: showing members of your accessible projects (listing all space users requires administrator permission).
+    ```
 

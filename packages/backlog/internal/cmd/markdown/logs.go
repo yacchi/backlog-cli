@@ -32,7 +32,7 @@ Examples:
 }
 
 func init() {
-	logsCmd.Flags().IntVar(&logsLimit, "limit", 50, "Maximum number of log entries to show")
+	logsCmd.Flags().IntVarP(&logsLimit, "limit", "L", 50, "Maximum number of log entries to show")
 }
 
 func runLogs(cmd *cobra.Command, args []string) error {

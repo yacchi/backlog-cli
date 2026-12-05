@@ -13,6 +13,9 @@
 // from it in ~55ms. The snapshot cannot capture JS references, so the backlog() bridge
 // (which holds a JS function) is wired up AFTER restore, not baked into the snapshot.
 //
+// backlog() is an ordinary synchronous Python function: it blocks on the async JS
+// bridge via pyodide.ffi.run_sync (WebAssembly JSPI), bound after restore.
+//
 // Concurrency: instances share no mutable state, so requests run concurrently, bounded
 // by a semaphore (each in-flight instance costs memory). The single JS thread means no
 // CPU parallelism, but concurrent requests overlap their backlog() I/O waits. The
@@ -20,6 +23,13 @@
 // concurrent requests cannot cross-talk.
 
 import { loadPyodide } from "npm:pyodide";
+
+const startupMs = performance.now();
+
+if (typeof WebAssembly.Suspending !== "function") {
+    console.error("Sandbox worker requires WebAssembly JSPI (WebAssembly.Suspending is not available)");
+    Deno.exit(1);
+}
 
 // Max concurrent in-flight instances. Defaults to the CPU count (capped for memory);
 // overridable via the first CLI arg. Reading argv/navigator needs no Deno permission.
@@ -101,16 +111,40 @@ class _CaptureIO(io.StringIO):
     pass
 
 _capture_buf = _CaptureIO()
+
+# Strip await from await backlog(...) in old scripts (AST: strings/comments untouched).
+import ast as _ast
+
+
+class _StripBacklogAwait(_ast.NodeTransformer):
+    changed = False
+
+    def visit_Await(self, node):
+        self.generic_visit(node)
+        call = node.value
+        if isinstance(call, _ast.Call) and isinstance(call.func, _ast.Name) and call.func.id == 'backlog':
+            self.changed = True
+            return call
+        return node
+
+
+def _strip_backlog_await(src):
+    stripper = _StripBacklogAwait()
+    tree = stripper.visit(_ast.parse(src, filename='<exec>'))
+    return _ast.unparse(tree) if stripper.changed else src
 `;
 
 // Bridge init: imports the JS-backed _backlog_bridge module. Run AFTER snapshot
 // restore (it holds a JS function reference, which a snapshot cannot serialize).
 const BRIDGE_INIT = `
 from _backlog_bridge import call as _bl_call
+from pyodide.ffi import can_run_sync as _can_run_sync, run_sync as _run_sync
 
-async def backlog(args):
+def backlog(args):
     """Execute a backlog CLI command and return the result as native Python types."""
-    raw = await _bl_call(args)
+    if not _can_run_sync():
+        raise RuntimeError("backlog() cannot run here: synchronous calls are unavailable in this context")
+    raw = _run_sync(_bl_call(args))
     if hasattr(raw, 'to_py'):
         raw = raw.to_py()
     text = str(raw)
@@ -125,10 +159,23 @@ async def backlog(args):
 
 // Build the snapshot once at boot. _makeSnapshot must be passed to loadPyodide for
 // makeMemorySnapshot() to be allowed.
-const snapshot = await (async () => {
+const { snapshot, bootMs } = await (async () => {
+    const t0 = performance.now();
     const boot = await loadPyodide({ _makeSnapshot: true });
+    const t1 = performance.now();
     await boot.runPythonAsync(SETUP_CORE);
-    return boot.makeMemorySnapshot();
+    const t2 = performance.now();
+    const snapshot = boot.makeMemorySnapshot();
+    const t3 = performance.now();
+    return {
+        snapshot,
+        bootMs: {
+            startup: Math.round(startupMs),
+            load: Math.round(t1 - t0),
+            setup: Math.round(t2 - t1),
+            snapshot: Math.round(t3 - t2),
+        },
+    };
 })();
 
 // Restore a fresh, isolated instance from the snapshot and wire its backlog() bridge
@@ -195,17 +242,6 @@ class Semaphore {
 
 const sem = new Semaphore(CONCURRENCY);
 
-function autoAwaitBacklog(script) {
-    return script.split("\n").map((line) => {
-        if (line.trimStart().startsWith("#")) return line;
-        return line.replace(/\bbacklog\s*\(/g, (match, offset) => {
-            const before = line.substring(0, offset);
-            if (/\bawait\s+$/.test(before)) return match;
-            return "await " + match;
-        });
-    }).join("\n");
-}
-
 // HTTP server for IPC with Node.js
 const server = Deno.serve({ hostname: "127.0.0.1", port: 0 }, async (req) => {
     if (req.method !== "POST") {
@@ -213,7 +249,7 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0 }, async (req) => {
     }
 
     const body = await req.json();
-    const script = autoAwaitBacklog(body.script || "");
+    const script = body.script || "";
     const callbackUrl = body.callbackUrl || "";
 
     if (!callbackUrl) {
@@ -239,12 +275,24 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0 }, async (req) => {
     }
 });
 
+// Remove `await` from `await backlog(...)` via the Python AST pass. The script is
+// passed as a call argument, never spliced into Python source. A SyntaxError from
+// ast.parse surfaces as a PythonError and is categorized by executeScript's catch.
+function prepareScript(pyodide, script) {
+    const strip = pyodide.globals.get("_strip_backlog_await");
+    try {
+        return strip(script);
+    } finally {
+        strip.destroy();
+    }
+}
+
 async function executeScript(pyodide, script) {
     try {
         // Fresh instance per request — no cross-request cleanup needed. Just point
         // stdout at the capture buffer for this run.
         await pyodide.runPythonAsync(`import sys as _sys\n_sys.stdout = _capture_buf`);
-        const result = await pyodide.runPythonAsync(script);
+        const result = await pyodide.runPythonAsync(prepareScript(pyodide, script));
         const captured = await pyodide.runPythonAsync(`
 _sys.stdout = _sys.__stdout__
 _capture_buf.getvalue()
@@ -285,4 +333,4 @@ _capture_buf.getvalue()
 }
 
 // Report port to parent
-console.log(JSON.stringify({ port: server.addr.port }));
+console.log(JSON.stringify({ port: server.addr.port, boot_ms: bootMs }));

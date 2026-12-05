@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strconv"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -45,8 +46,9 @@ Examples:
   # Assign to yourself
   backlog issue edit PROJ-123 --assignee @me
 
-  # Change status
+  # Change status and priority (ID or name)
   backlog issue edit PROJ-123 --status 2
+  backlog issue edit PROJ-123 --status 完了 --priority 中
 
   # Patch description (search-and-replace via JSON)
   backlog issue edit PROJ-123 --patch '{"find":"old text","replace":"new text"}'
@@ -75,8 +77,8 @@ var (
 	editTitle            string
 	editBody             string
 	editBodyFile         string
-	editStatusID         int
-	editPriority         int
+	editStatus           string
+	editPriority         string
 	editAssignee         string
 	editDueDate          string
 	editComment          string
@@ -99,8 +101,8 @@ func init() {
 	editCmd.Flags().StringVarP(&editTitle, "title", "t", "", "Set the new title (summary)")
 	editCmd.Flags().StringVarP(&editBody, "body", "b", "", "Set the new body (description)")
 	editCmd.Flags().StringVarP(&editBodyFile, "body-file", "F", "", "Read body text from file (use \"-\" to read from standard input)")
-	editCmd.Flags().IntVar(&editStatusID, "status", 0, "Status ID")
-	editCmd.Flags().IntVar(&editPriority, "priority", 0, "Priority ID")
+	editCmd.Flags().StringVar(&editStatus, "status", "", "Status ID or name (e.g. 2, 処理中, 完了)")
+	editCmd.Flags().StringVar(&editPriority, "priority", "", "Priority ID or name (e.g. 3, 中, high)")
 	editCmd.Flags().StringVarP(&editAssignee, "assignee", "a", "", "Assignee (user ID, userId, display name, or @me)")
 	editCmd.Flags().StringVar(&editDueDate, "due", "", "Due date (YYYY-MM-DD)")
 	editCmd.Flags().StringVarP(&editComment, "comment", "c", "", "Comment to add")
@@ -130,6 +132,72 @@ func validateEditParentFlags() error {
 	return nil
 }
 
+// editIDLookups holds the API lookups used to turn --status/--priority values into IDs.
+type editIDLookups struct {
+	statusIDs      func(ctx context.Context, projectIDOrKey, value string) ([]int, error)
+	priorityIDs    func(ctx context.Context, value string) ([]int, error)
+	issueProjectID func(ctx context.Context, issueIDOrKey string) (int, error)
+}
+
+func newEditIDLookups(client *api.Client) editIDLookups {
+	return editIDLookups{
+		statusIDs: func(ctx context.Context, projectIDOrKey, value string) ([]int, error) {
+			return cmdutil.ResolveStatusIDs(ctx, client, projectIDOrKey, value)
+		},
+		priorityIDs: func(ctx context.Context, value string) ([]int, error) {
+			return cmdutil.ResolvePriorityIDs(ctx, client, value)
+		},
+		issueProjectID: func(ctx context.Context, issueIDOrKey string) (int, error) {
+			issue, err := client.GetIssue(ctx, issueIDOrKey)
+			if err != nil {
+				return 0, fmt.Errorf("failed to get issue %s: %w", issueIDOrKey, err)
+			}
+			if !issue.ProjectId.IsSet() {
+				return 0, fmt.Errorf("issue %s has no projectId", issueIDOrKey)
+			}
+			return issue.ProjectId.Value, nil
+		},
+	}
+}
+
+// resolveEditStatusPriority turns --status and --priority into IDs. Status
+// names are looked up in projectKey (taken from the issue key when present);
+// without a project, the issue's project is fetched to scope the lookup.
+func resolveEditStatusPriority(ctx context.Context, lookups editIDLookups,
+	issueKey, projectKey, status, priority string) (statusID, priorityID int, err error) {
+	statusResolve := func(ctx context.Context, v string) ([]int, error) {
+		pk := projectKey
+		if pk == "" {
+			id, err := lookups.issueProjectID(ctx, issueKey)
+			if err != nil {
+				return nil, err
+			}
+			pk = strconv.Itoa(id)
+		}
+		return lookups.statusIDs(ctx, pk, v)
+	}
+
+	statusID, err = resolveSingleFlagID(ctx, statusResolve, "status", status)
+	if err != nil {
+		return 0, 0, err
+	}
+	priorityID, err = resolveSingleFlagID(ctx, lookups.priorityIDs, "priority", priority)
+	if err != nil {
+		return 0, 0, err
+	}
+	return statusID, priorityID, nil
+}
+
+// hasEditNonDescriptionUpdates reports whether any flag other than the
+// description patch flags requests an update to the issue.
+func hasEditNonDescriptionUpdates(statusID, priorityID int) bool {
+	return editTitle != "" || statusID > 0 || priorityID > 0 ||
+		editDueDate != "" || editComment != "" || editAssignee != "" ||
+		editMilestones != "" || editCategories != "" || editAddCategories != "" ||
+		editRemoveCategories != "" || editRemoveMilestone || len(editAttachFiles) > 0 ||
+		editParent != "" || editRemoveParent
+}
+
 func runEdit(c *cobra.Command, args []string) error {
 	issueKey := args[0]
 
@@ -152,6 +220,7 @@ func runEdit(c *cobra.Command, args []string) error {
 	input := &api.UpdateIssueInput{}
 	hasUpdate := false
 	resolvedKey, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	ctx := c.Context()
 
 	if editTitle != "" {
 		input.Summary = &editTitle
@@ -170,12 +239,17 @@ func runEdit(c *cobra.Command, args []string) error {
 		}
 	}
 
-	if editStatusID > 0 {
-		input.StatusID = &editStatusID
+	statusID, priorityID, err := resolveEditStatusPriority(ctx, newEditIDLookups(client),
+		resolvedKey, projectKey, editStatus, editPriority)
+	if err != nil {
+		return err
+	}
+	if statusID > 0 {
+		input.StatusID = &statusID
 		hasUpdate = true
 	}
-	if editPriority > 0 {
-		input.PriorityID = &editPriority
+	if priorityID > 0 {
+		input.PriorityID = &priorityID
 		hasUpdate = true
 	}
 	if editDueDate != "" {
@@ -188,7 +262,6 @@ func runEdit(c *cobra.Command, args []string) error {
 	}
 
 	// 担当者
-	ctx := c.Context()
 	if editAssignee != "" {
 		assigneeID, err := cmdutil.ResolveProjectAssigneeID(ctx, client, projectKey, editAssignee)
 		if err != nil {
@@ -330,8 +403,16 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 		return err
 	}
 
-	resolvedKey, _ := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	resolvedKey, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
 	ctx := c.Context()
+
+	// Resolve status/priority before the description is patched, so an
+	// unresolvable name fails without a partial update.
+	statusID, priorityID, err := resolveEditStatusPriority(ctx, newEditIDLookups(client),
+		resolvedKey, projectKey, editStatus, editPriority)
+	if err != nil {
+		return err
+	}
 
 	// Parse patch ops
 	var patchOps []api.PatchOp
@@ -373,23 +454,17 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 	}
 
 	// Apply non-description updates if any
-	hasOtherUpdates := editTitle != "" || editStatusID > 0 || editPriority > 0 ||
-		editDueDate != "" || editComment != "" || editAssignee != "" ||
-		editMilestones != "" || editCategories != "" || editAddCategories != "" ||
-		editRemoveCategories != "" || editRemoveMilestone || len(editAttachFiles) > 0 ||
-		editParent != "" || editRemoveParent
-	if hasOtherUpdates {
+	if hasEditNonDescriptionUpdates(statusID, priorityID) {
 		input := &api.UpdateIssueInput{}
-		_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
 
 		if editTitle != "" {
 			input.Summary = &editTitle
 		}
-		if editStatusID > 0 {
-			input.StatusID = &editStatusID
+		if statusID > 0 {
+			input.StatusID = &statusID
 		}
-		if editPriority > 0 {
-			input.PriorityID = &editPriority
+		if priorityID > 0 {
+			input.PriorityID = &priorityID
 		}
 		if editDueDate != "" {
 			input.DueDate = &editDueDate

@@ -9,6 +9,7 @@ Backlog CLI の Remote MCP Server は、Claude Desktop / claude.ai / Claude Code
 - **OAuth ログインのみ** — ユーザーは URL を追加してブラウザでログインするだけ
 - **組織のツール制御** — テナント設定で CLI コマンドパターンを allow/deny で制御
 - **2 ツール + Skill** — `backlog` (CLI 実行) + `run_script` (Python sandbox) + CLI リファレンス Skill
+- **`who` ツール** — クエリなしでは `whoami --json`、クエリ（名前・ID・メール）指定時は `user list --json` を実行して検索。管理者以外は参加プロジェクトのメンバーから検索する（フォールバック）
 
 ## アーキテクチャ
 
@@ -300,6 +301,25 @@ cd packages/mcp-server
 DENO_DIR=.deno-cache deno cache src/sandbox/sandbox-worker.mjs
 ```
 
+sandbox worker は Deno/V8 の JSPI（`WebAssembly.Suspending`）を必要とします。JSPI が使えない環境では、worker は port 行を出力する前に次のメッセージを stderr に出して exit 1 します。
+
+```
+Sandbox worker requires WebAssembly JSPI (WebAssembly.Suspending is not available)
+```
+
+Python 側の `backlog()` は同期関数で、内部では `pyodide.ffi.run_sync`（WebAssembly JSPI）を使って CLI の完了を待ちます。`def`、lambda、内包表記の中でも呼べ、結果に対して添字やメソッドを直接使えます（例: `backlog('issue view X')[:6000]`）。
+
+- `await backlog(...)` も引き続き動作します。AST の前処理が `backlog(...)` に直接適用された `await` を取り除き、そのような `await` が存在する場合にのみソースを書き換えます。文字列とコメントは書き換えません。前処理で SyntaxError が出た場合は `syntax_error` として扱います。
+- 同期呼び出しができない文脈（ブロッキング不可能な場所）で `backlog()` が呼ばれた場合は `RuntimeError("backlog() cannot run here: synchronous calls are unavailable in this context")` を送出します。
+
+worker は起動時に stdout の最初の行へ port 情報を出力します（ms 単位の起動時間内訳を含む）。
+
+```json
+{"port": 41234, "boot_ms": {"startup": 85, "load": 690, "setup": 40, "snapshot": 12}}
+```
+
+`boot_ms` は古いビルドでは省略されることがあります。
+
 ### 5. ユーザー側の設定
 
 #### Claude Desktop
@@ -357,6 +377,17 @@ DENO_DIR=.deno-cache deno cache src/sandbox/sandbox-worker.mjs
 - `max_cli_calls`: 1 回のスクリプト実行で呼べる `backlog()` の回数上限
 - `timeout_ms`: スクリプト実行のタイムアウト
 
+#### sandbox worker のライフサイクル
+
+- 同時に起動するのは 1 回だけです（warm-up と並行呼び出しで共有）。起動に失敗した場合は、次の呼び出しで再度起動を試みます。
+- ログ（component `sandbox`）:
+  - `Starting sandbox worker`: 起動開始
+  - `Sandbox worker started`（meta: `port`, `boot_ms_total`, `worker_boot_ms`）: port 行を受信して起動完了
+  - `Sandbox boot failed`（error）: port 行を出す前に exit / error した場合のみ出力
+  - `Deno sandbox boot timeout`（error）: 60 秒で起動がタイムアウトした場合。子プロセスを kill し、追加の error ログは出しません
+  - `Sandbox worker exited`（info、meta: `exit_code`, `signal`）: 起動済みの worker が終了した場合。次の呼び出しで新しい worker を起動します
+- 起動タイミング: relay-docker の `createRunScript` は `createSandboxClient(...)` の直後に `warmUp()` を fire-and-forget で呼び出します。サーバーの起動、readiness、`/health` は worker の起動を待ちません。
+
 ## シークレット管理
 
 ### Secrets Manager 構成
@@ -411,6 +442,8 @@ aws secretsmanager rotate-secret --secret-id /backlog-mcp/token-key
 | sandbox エスケープ | Deno 権限 (OS 層) + Pyodide import 制限 (アプリ層) の二重防御 |
 | CLI 乱用 | `max_cli_calls` で呼出回数制限 |
 
+sandbox の隔離境界は引き続き Deno の権限フラグ（本番では `--allow-net=127.0.0.1`）のみです。この変更で権限は追加していません。各リクエストは、スナップショットから復元した新しい Pyodide インスタンスで実行されます。
+
 ## デプロイ方式
 
 ### A. Relay 統合デプロイ（推奨）
@@ -427,6 +460,8 @@ MCP 有効時（いずれかのテナントに `mcp` 設定がある場合）、
 - MCP token key を SM で自動生成 + ローテーション Lambda 作成
 - Relay secrets（client_secret, JWKS, passphrase_hash）を SM に保存
 - メモリ 512MB → 1024MB、タイムアウト 10s → 120s に拡張
+
+relay-docker（Docker 構成）では、起動時に sandbox worker を warm-up します（fire-and-forget、サーバーの起動は待ちません）。Lambda 構成の起動動作は変更していません。
 
 `TokenExchange` インターフェースにより、MCP OAuth ハンドラが Relay の `BacklogAppConfig`（client_secret 含む）を使って Backlog API に直接トークン交換を行います。`relay_url` 経由の HTTP 呼び出しは不要です。
 
