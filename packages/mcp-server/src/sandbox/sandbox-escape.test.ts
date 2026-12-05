@@ -261,11 +261,32 @@ d("sandbox containment (net-only permissions)", () => {
 
     it("reports boot phase timings in the port line", () => {
         const bootMs = portLine.boot_ms ?? {};
-        expect(Object.keys(bootMs).sort()).toEqual(["load", "setup", "snapshot", "startup"]);
+        expect(Object.keys(bootMs).sort()).toEqual([
+            "load",
+            "load_post_wasm",
+            "load_pre_wasm",
+            "load_wasm",
+            "load_wasm_calls",
+            "setup",
+            "snapshot",
+            "startup",
+        ]);
         for (const v of Object.values(bootMs)) {
             expect(Number.isInteger(v)).toBe(true);
             expect(v as number).toBeGreaterThanOrEqual(0);
         }
+        const b = bootMs as Record<string, number>;
+        // The three parts cover the load phase (each is rounded separately).
+        expect(Math.abs(b.load_pre_wasm + b.load_wasm + b.load_post_wasm - b.load)).toBeLessThanOrEqual(2);
+        expect(b.load_wasm_calls).toBeGreaterThan(0);
+    });
+
+    it("restores the native WebAssembly functions after the boot profiling", async () => {
+        const r = await run(
+            "import js\nprint(all('[native code]' in str(getattr(js.WebAssembly, n).toString()) for n in ['compile', 'instantiate']))",
+        );
+        expect(r.ok).toBe(true);
+        expect(r.result?.trim()).toBe("True");
     });
 
     // --- capability escapes are all denied by the Deno permission layer ---

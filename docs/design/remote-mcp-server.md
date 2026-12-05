@@ -315,8 +315,20 @@ Python 側の `backlog()` は同期関数で、内部では `pyodide.ffi.run_syn
 worker は起動時に stdout の最初の行へ port 情報を出力します（ms 単位の起動時間内訳を含む）。
 
 ```json
-{"port": 41234, "boot_ms": {"startup": 85, "load": 690, "setup": 40, "snapshot": 12}}
+{"port": 41234, "boot_ms": {"startup": 85, "load": 690, "load_pre_wasm": 120, "load_wasm": 380, "load_post_wasm": 190, "load_wasm_calls": 1, "setup": 40, "snapshot": 12}}
 ```
+
+`load`（`loadPyodide()` の所要時間）は、`loadPyodide()` 中の WebAssembly の compile / instantiate 呼び出しを計時して 3 つに分ける。
+
+| キー | 区間 | 主な中身 |
+|---|---|---|
+| `load_pre_wasm` | `load` の開始 → 最初の WebAssembly 呼び出し | バイナリに埋め込まれた Pyodide のファイルの読み込み、JS の初期化 |
+| `load_wasm` | 最初の WebAssembly 呼び出し → 最後の呼び出しの完了 | WASM のコンパイルとインスタンス化 |
+| `load_post_wasm` | 最後の呼び出しの完了 → `load` の終了 | 標準ライブラリとインタープリターの初期化 |
+| `load_wasm_calls` | — | 計時した WebAssembly 呼び出しの回数 |
+
+計時は `loadPyodide()` の間だけ WebAssembly の関数を包んで行い、引数と戻り値はそのまま通す。終わったら元の関数に戻すので、
+スクリプトの実行には影響しない。WebAssembly の呼び出しが計時できなかったときは、`load_*` の 4 つは出さない。
 
 `boot_ms` は古いビルドでは省略されることがあります。
 

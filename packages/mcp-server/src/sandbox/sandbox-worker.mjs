@@ -157,11 +157,59 @@ def backlog(args):
     return data
 `;
 
+// Time the WebAssembly compile/instantiate calls made while loadPyodide() runs, so the
+// "load" phase can be split into: before the first wasm call (reading Pyodide's files
+// out of the binary, JS init), inside wasm calls (compile + instantiate), and after the
+// last one (stdlib/interpreter init). Measurement only: arguments and results pass
+// through untouched, and the originals are put back before any script can run.
+function profileWasmCalls() {
+    const W = globalThis.WebAssembly;
+    const names = ["compile", "compileStreaming", "instantiate", "instantiateStreaming"];
+    const originals = new Map();
+    const calls = [];
+    for (const name of names) {
+        const fn = W[name];
+        if (typeof fn !== "function") continue;
+        originals.set(name, fn);
+        W[name] = function (...args) {
+            const call = { start: performance.now(), end: undefined };
+            calls.push(call);
+            const done = () => { call.end = performance.now(); };
+            const result = fn.apply(W, args);
+            Promise.resolve(result).then(done, done);
+            return result;
+        };
+    }
+    return {
+        restore() {
+            for (const [name, fn] of originals) W[name] = fn;
+        },
+        split(loadStart, loadEnd) {
+            const finished = calls.filter((c) => c.end !== undefined);
+            if (finished.length === 0) return {};
+            const firstStart = Math.min(...finished.map((c) => c.start));
+            const lastEnd = Math.max(...finished.map((c) => c.end));
+            return {
+                load_pre_wasm: Math.round(firstStart - loadStart),
+                load_wasm: Math.round(lastEnd - firstStart),
+                load_post_wasm: Math.round(loadEnd - lastEnd),
+                load_wasm_calls: finished.length,
+            };
+        },
+    };
+}
+
 // Build the snapshot once at boot. _makeSnapshot must be passed to loadPyodide for
 // makeMemorySnapshot() to be allowed.
 const { snapshot, bootMs } = await (async () => {
+    const wasmProfile = profileWasmCalls();
     const t0 = performance.now();
-    const boot = await loadPyodide({ _makeSnapshot: true });
+    let boot;
+    try {
+        boot = await loadPyodide({ _makeSnapshot: true });
+    } finally {
+        wasmProfile.restore();
+    }
     const t1 = performance.now();
     await boot.runPythonAsync(SETUP_CORE);
     const t2 = performance.now();
@@ -172,6 +220,7 @@ const { snapshot, bootMs } = await (async () => {
         bootMs: {
             startup: Math.round(startupMs),
             load: Math.round(t1 - t0),
+            ...wasmProfile.split(t0, t1),
             setup: Math.round(t2 - t1),
             snapshot: Math.round(t3 - t2),
         },
