@@ -1,1 +1,6 @@
-{}
+{
+    "backlog-content": {
+        "references/patch-editing.md": ".agent/skills/backlog/references/patch-editing.md",
+        "references/text-formatting.md": ".agent/skills/backlog/references/text-formatting.md"
+    }
+}

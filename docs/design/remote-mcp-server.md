@@ -8,7 +8,8 @@ Backlog CLI の Remote MCP Server は、Claude Desktop / claude.ai / Claude Code
 - **ステートレス認証** — ユーザートークンは JWE 暗号化してクライアント側に保持（サーバーに DB 不要）
 - **OAuth ログインのみ** — ユーザーは URL を追加してブラウザでログインするだけ
 - **組織のツール制御** — テナント設定で CLI コマンドパターンを allow/deny で制御
-- **2 ツール + Skill** — `backlog` (CLI 実行) + `run_script` (Python sandbox) + CLI リファレンス Skill
+- **ツール** — `backlog_help`（CLI リファレンス）、`who`、`backlog_query` / `backlog_mutate`（CLI 実行）、`backlog_query_script` / `backlog_mutate_script`（Python sandbox。run_script 有効時のみ）。書き込み系は書き込み可のスペースでのみ出す
+- **Skills 拡張** — 作業単位のスキル（`backlog-issues` / `backlog-content` / `backlog-analysis`）を MCP Skills 拡張で配布する（modern 版のみ）
 - **`who` ツール** — クエリなしでは `whoami --json`、クエリ（名前・ID・メール）指定時は `user list --json` を実行して検索。管理者以外は参加プロジェクトのメンバーから検索する（フォールバック）
 
 ## アーキテクチャ
@@ -89,6 +90,57 @@ MRTR / tasks 拡張 / `subscriptions/listen` / Roots / Sampling / MCP Logging �
 いずれも 2026-07-28 で新設または deprecated となった機能で、このサーバーが提供していない
 ため対応不要。セッション（`Mcp-Session-Id`）と SSE 再開（`Last-Event-ID`）は元から未使用で、
 2026-07-28 の削除とすでに整合している。
+
+## Skills 拡張（`io.modelcontextprotocol/skills`、Beta）
+
+ツールの使い方（作業手順・落とし穴）をスキルとして配る。ホストは name / description だけを常駐させ、
+本文は該当作業のときに読み込むため、instructions やツール description に書くより常駐コストが小さい。
+フラグの正確な構文は引き続き `backlog_help`（`cli-ref` の動的出力）が担う。
+
+### 宣言と対象リクエスト
+
+- modern（`2026-07-28` 以降）のみ。`server/discover` の `capabilities` に
+  `extensions["io.modelcontextprotocol/skills"]: {}` と、拡張が必須とする `resources: {}` を載せる
+- legacy の `initialize` 応答の capabilities は従来どおり（tools / prompts）。legacy で `skills/*` / `resources/read`
+  を呼ぶと未知メソッドと同じ `-32601`
+- 仕様が `2026-07-28` 前提で legacy の扱いを定めていないため、legacy には出さない
+
+### メソッド
+
+| メソッド | 内容 |
+|---|---|
+| `skills/list` | 呼び出し元に見えるスキルの一覧。ページングなし |
+| `skills/get` | `params.uri`（`skill://<name>/SKILL.md`）のスキル。未知・非表示は `-32602` |
+| `resources/read` | `skill://` URI のファイル本文（`text/markdown` / `text/x-python` / `text/plain`）。それ以外の URI は `-32602` |
+
+`resources/list` / `resources/templates/list` / `resources/directory/read` は実装しない（仕様上不要）。
+`skills/list` / `skills/get` の結果には `tools/list` と同じ `ttlMs`（5 分）/ `cacheScope: "private"` を付ける。
+
+各スキルの `resources` は `SKILL.md` を含む全ファイルを `{uri, digest: "sha256:<hex>", size}` で列挙する。
+digest / size は UTF-8 の生バイト列で計算する。ホストは読み込み時に照合し、
+不一致なら読み込みを拒否するため、`resources/read` が返す本文と必ず一致させる（テストで検査）。
+内容が変わるとホスト側のユーザー承認が取り消されるので、頻繁に変わる情報はスキルに入れず instructions / `backlog_help` に置く。
+
+### 表示の絞り込み
+
+script ツールが無効（run_script 未設定）のときは `backlog-analysis` を一覧から外し、その URI も `-32602` にする。
+書き込み可否では絞り込まない（承認対象の集合を利用者ごとに変えないため）。
+
+### 内容の管理
+
+```
+packages/mcp-server/skills/<name>/...      # スキル本体（SKILL.md と補助ファイル）
+packages/mcp-server/skills/includes.json   # リポジトリ内の他ファイルを同梱する対応表
+.agent/skills/backlog/references/*.md      # CLI 版スキル（Claude Code プラグイン）と共有する参照資料
+packages/mcp-server/src/skills/generated.ts  # 生成物（編集禁止）
+```
+
+- `node packages/mcp-server/scripts/gen-skills.ts`（`pnpm --filter @yacchi/backlog-mcp-server gen:skills`）で
+  `generated.ts` を再生成してコミットする。実行時にファイルシステムへ依存しないため、relay-runtime の再バンドルにもそのまま載る
+- 生成物が古いとテストが失敗する（再生成結果と比較）
+- frontmatter は YAML の部分集合（`key: value` と 1 段の `metadata:`）のみ受け付け、`name` はディレクトリ名と一致させる
+- パッチ編集・テキスト記法は CLI 版と MCP 版で共有ファイルを使い、二重管理しない。各 `SKILL.md` 本体は呼び出し方
+  （Bash か MCP ツールか）が違うため別々に書く
 
 ## クライアント登録
 

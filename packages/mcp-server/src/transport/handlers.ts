@@ -86,6 +86,10 @@ Use these MCP tools only when:
 
 Whether using the local CLI or MCP tools, call \`backlog_help\` to look up command syntax and flags. The \`backlog\` CLI follows GitHub CLI (gh) conventions — subcommand structure, \`--json\` output, and flag patterns are similar. If you know gh, you can apply the same patterns to \`backlog\`.
 
+## Skills
+
+If your client supports MCP skills, load the matching skill before the task: \`backlog-issues\` (view, search, create, update issues), \`backlog-content\` (wiki, documents, descriptions, formatting, attachments), \`backlog-analysis\` (multi-call aggregation with scripts). They cover workflow and pitfalls; \`backlog_help\` stays the reference for exact flags.
+
 ## Recently added capabilities (2026)
 
 Related issues: use \`backlog issue related\` or \`backlog issue view --related\`.

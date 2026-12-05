@@ -72,8 +72,8 @@ Skills 拡張では、ホストは name / description だけを常駐させ、�
 - CLI 版 SKILL.md はそれらへのリンクに置き換える（プラグインの skills ディレクトリ配下なので、Claude Code からも読める）
 - MCP スキルは同じファイルを補助リソースとして同梱する（ビルド時に取り込む）
 - 各スキルの `SKILL.md` 本体は呼び出し側（Bash か MCP ツールか）ごとに書く
-- `buildCliReferencePrompt` の静的ルールは、スキルへ移した項目を削る。
-  残すのは接続情報、ツール表、スキルを使えないホスト向けの最小限のルール
+- `buildCliReferencePrompt` の静的ルールのうちスキルへ移した項目は、第 3 段階で削る
+  （スキル未対応ホストでは `backlog_help` が唯一の手がかりなので、計測で効果を確認するまで残す）
 
 ### D3. 配置とバンドル
 
@@ -122,6 +122,9 @@ packages/mcp-server/skills/
 
 ## 段階
 
+> 進捗（2026-12-05）: 第 1 段階・第 2 段階のコード部分は完了し、設計書（`docs/design/remote-mcp-server.md` の「Skills 拡張」）へ反映済み。
+> 残りは第 2 段階の実機確認（サンドボックス環境）と第 3 段階。
+
 ### 第 1 段階: プロトコル実装（スキルは最小内容）
 
 - `SERVER_CAPABILITIES` に `resources: {}` と `extensions["io.modelcontextprotocol/skills"]: {}` を追加。
@@ -160,9 +163,7 @@ packages/mcp-server/skills/
 
 ## 完了時に更新するもの
 
-- `docs/design/remote-mcp-server.md`: Skills 拡張の節（宣言、メソッド、URI、絞り込み、legacy の扱い）を追加。
-  概要の「2 ツール + Skill」は現状（`backlog_help` / `who` / query / mutate / script の各ツール）とずれているので合わせて直す
-- `.claude-plugin/plugin.json` の version（D2 で CLI 版 SKILL.md を変えるため）
+- `docs/design/remote-mcp-server.md`: 第 3 段階で description / instructions / prompt を変えたら反映する（Skills 拡張の節と概要は反映済み）
 - このプランは削除する
 
 ## 未確定事項
