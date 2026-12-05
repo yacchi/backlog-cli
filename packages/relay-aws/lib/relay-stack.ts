@@ -951,7 +951,8 @@ export class RelayStack extends cdk.Stack {
 
   /**
    * Logs Insights の保存クエリを作成する。
-   * requestId でアクセスログ・MCP ツール・監査ログを横断追跡するためのクエリ群。
+   * requestId でアクセスログ・MCP ツール・監査ログを横断追跡するためのクエリに加え、
+   * MCP 利用状況・エラー種別・レイテンシ・監査アクションの集計クエリを作成する。
    */
   private createInsightsQueries(logGroup: logs.ILogGroup): void {
     const logGroupNames = [logGroup.logGroupName];
@@ -967,58 +968,75 @@ export class RelayStack extends cdk.Stack {
       ].join("\n| "),
     });
 
-    new logs.CfnQueryDefinition(this, "QuerySlowRequests", {
-      name: `${prefix}/レスポンスが遅いリクエスト`,
+    new logs.CfnQueryDefinition(this, "QueryMcpUsers", {
+      name: `${prefix}/MCP ユーザー別利用状況`,
       logGroupNames,
       queryString: [
-        'filter component = "access" and duration_ms > 3000',
-        "fields @timestamp, requestId, method, path, status, duration_ms, clientIp",
-        "sort duration_ms desc",
+        'filter component = "tool"',
+        'fields coalesce(userEmail, "-") as user, strcontains(level, "error") as isError, @timestamp',
+        "stats count(*) as calls, sum(isError) as errors, earliest(@timestamp) as firstSeen, latest(@timestamp) as lastSeen by user",
+        "sort calls desc",
+        "limit 500",
+      ].join("\n| "),
+    });
+
+    new logs.CfnQueryDefinition(this, "QueryMcpTools", {
+      name: `${prefix}/MCP ツール別利用状況`,
+      logGroupNames,
+      queryString: [
+        'filter component = "tool"',
+        'fields tool, userEmail, duration_ms, strcontains(level, "error") as isError',
+        "stats count(*) as calls, sum(isError) as errors, count_distinct(userEmail) as users, pct(duration_ms, 50) as p50, pct(duration_ms, 95) as p95 by tool",
+        "sort calls desc",
+        "limit 100",
+      ].join("\n| "),
+    });
+
+    new logs.CfnQueryDefinition(this, "QueryMcpErrorKinds", {
+      name: `${prefix}/MCP エラー種別`,
+      logGroupNames,
+      queryString: [
+        'filter component = "tool" and level = "error"',
+        'fields coalesce(error_kind, "unclassified") as kind, userEmail, @timestamp',
+        "stats count(*) as occurrences, count_distinct(userEmail) as users, latest(@timestamp) as lastSeen by kind",
+        "sort occurrences desc",
         "limit 50",
       ].join("\n| "),
     });
 
-    new logs.CfnQueryDefinition(this, "QueryErrors", {
-      name: `${prefix}/エラー一覧`,
-      logGroupNames,
-      queryString: [
-        'filter level = "error" or result = "error"',
-        "fields @timestamp, requestId, component, error, tool, action, tenant, clientIp",
-        "sort @timestamp desc",
-        "limit 100",
-      ].join("\n| "),
-    });
-
-    new logs.CfnQueryDefinition(this, "QueryAuditLog", {
-      name: `${prefix}/監査ログ`,
-      logGroupNames,
-      queryString: [
-        'filter component = "audit"',
-        "fields @timestamp, requestId, action, result, tool, space, userEmail, clientName, clientIp, error",
-        "sort @timestamp desc",
-        "limit 100",
-      ].join("\n| "),
-    });
-
-    new logs.CfnQueryDefinition(this, "QueryMcpToolCalls", {
-      name: `${prefix}/MCP ツール呼び出し`,
+    new logs.CfnQueryDefinition(this, "QueryMcpDaily", {
+      name: `${prefix}/MCP 日別推移（UTC 日区切り）`,
       logGroupNames,
       queryString: [
         'filter component = "tool"',
-        "fields @timestamp, requestId, tenant, tool, category, duration_ms, error, userEmail",
-        "sort @timestamp desc",
+        'fields datefloor(@timestamp, 1d) as day, userEmail, strcontains(level, "error") as isError',
+        "stats count(*) as calls, sum(isError) as errors, count_distinct(userEmail) as users by day",
+        "sort day asc",
         "limit 100",
       ].join("\n| "),
     });
 
-    new logs.CfnQueryDefinition(this, "QueryByUser", {
-      name: `${prefix}/ユーザー別アクティビティ`,
+    new logs.CfnQueryDefinition(this, "QueryEndpointLatency", {
+      name: `${prefix}/エンドポイント別レイテンシ`,
       logGroupNames,
       queryString: [
-        'filter userEmail = "USER_EMAIL_HERE"',
-        "fields @timestamp, requestId, component, action, tool, result, error",
-        "sort @timestamp desc",
-        "limit 200",
+        'filter component = "access"',
+        "fields method, path, duration_ms",
+        "stats count(*) as requests, pct(duration_ms, 95) as p95, max(duration_ms) as maxMs by method, path",
+        "sort p95 desc",
+        "limit 50",
+      ].join("\n| "),
+    });
+
+    new logs.CfnQueryDefinition(this, "QueryAuditActions", {
+      name: `${prefix}/監査アクション集計`,
+      logGroupNames,
+      queryString: [
+        'filter component = "audit"',
+        "fields action, result",
+        "stats count(*) as events by action, result",
+        "sort events desc",
+        "limit 100",
       ].join("\n| "),
     });
   }

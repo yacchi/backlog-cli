@@ -24,10 +24,12 @@ import {
   type AuditEvent,
   type AuditLogger,
   type AuditLogReader,
+  type UsageReader,
   type PassphraseManager,
   type PortalAssets,
 } from "@yacchi/backlog-relay-core";
 import { CloudWatchLogsAuditReader } from "./audit-reader.js";
+import { CloudWatchLogsUsageReader } from "./usage-reader.js";
 import { SecretsManagerPassphraseManager } from "./passphrase-manager.js";
 import {
   createMcpApp,
@@ -244,9 +246,22 @@ export async function createUnifiedApp(
 
   const auditLogger = createLoggerAuditLogger(baseLogger);
 
+  const mcpConfig = buildMcpConfig(
+    rawConfig,
+    relayConfig,
+    options.baseUrlFallback,
+  );
+
   let auditLogReader: AuditLogReader | undefined;
   if (options.auditLogGroupName) {
     auditLogReader = new CloudWatchLogsAuditReader(options.auditLogGroupName);
+  }
+
+  let usageReader: UsageReader | undefined;
+  if (options.auditLogGroupName && mcpConfig) {
+    usageReader = new CloudWatchLogsUsageReader(options.auditLogGroupName, {
+      logger: baseLogger,
+    });
   }
 
   let passphraseManager: PassphraseManager | undefined;
@@ -268,6 +283,7 @@ export async function createUnifiedApp(
     portalAssets: options.portalAssets,
     enablePortalOAuth: !!serverJwks,
     auditLogReader,
+    usageReader,
     passphraseManager,
   });
 
@@ -321,12 +337,6 @@ export async function createUnifiedApp(
       ],
       exposeHeaders: ["WWW-Authenticate"],
     }),
-  );
-
-  const mcpConfig = buildMcpConfig(
-    rawConfig,
-    relayConfig,
-    options.baseUrlFallback,
   );
 
   if (mcpConfig) {

@@ -21,7 +21,7 @@ import { createInstallHandlers } from "./handlers/install.js";
 import { createPortalAuthHandlers, handlePortalCallback as handlePortalCallbackImpl } from "./handlers/portal-auth.js";
 import type { PortalCallbackHandler } from "./handlers/portal-auth.js";
 import { createPortalAdminHandlers } from "./handlers/portal-admin.js";
-import type { AuditLogReader, PassphraseManager } from "./admin/types.js";
+import type { AuditLogReader, PassphraseManager, UsageReader } from "./admin/types.js";
 
 // Re-export types
 export type {
@@ -91,7 +91,7 @@ export type { PortalCallbackHandler } from "./handlers/portal-auth.js";
 export { createPortalAdminHandlers } from "./handlers/portal-admin.js";
 
 // Re-export admin types
-export type { AuditLogReader, AuditLogQuery, AuditLogEntry, PassphraseManager, PassphraseInfo } from "./admin/types.js";
+export type { AuditLogReader, AuditLogQuery, AuditLogEntry, PassphraseManager, PassphraseInfo, UsageRangeDays, UsageQuery, UsageSectionError, UsageSection, UsageTotals, UsageToolCount, UsageUserRow, UsageToolRow, UsageDailyRow, UsageErrorSample, UsageErrorKindRow, UsageReport, UsageReader } from "./admin/types.js";
 
 /**
  * Options for creating the relay app.
@@ -125,6 +125,8 @@ export interface CreateRelayAppOptions {
   auditLogReader?: AuditLogReader;
   /** Passphrase manager for admin passphrase management (pluggable) */
   passphraseManager?: PassphraseManager;
+  /** Usage reader for the admin portal usage view (pluggable) */
+  usageReader?: UsageReader;
 }
 
 /**
@@ -184,7 +186,7 @@ export function createRelayApp(options: CreateRelayAppOptions): Hono {
   }
 
   // Mount portal admin handlers if admin features are provided
-  if (options.auditLogReader || options.passphraseManager) {
+  if (options.auditLogReader || options.passphraseManager || options.usageReader) {
     app.route(
       "/",
       createPortalAdminHandlers(
@@ -192,6 +194,7 @@ export function createRelayApp(options: CreateRelayAppOptions): Hono {
         auditLogger,
         options.auditLogReader,
         options.passphraseManager,
+        options.usageReader,
       ),
     );
   }

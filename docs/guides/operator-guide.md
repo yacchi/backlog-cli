@@ -188,20 +188,37 @@ backlog config hash   # 対話入力（入力は表示されない）
 すべてのログに `requestId` が付くため、アクセスログ・監査ログ・ツール詳細ログを横断して追跡できます。
 
 ```json
-{"level":"info","ts":"2026-06-15T01:05:00.689Z","requestId":"57ffbf7f-...","component":"audit","action":"tool_call","tool":"backlog_query","result":"success","duration_ms":123,"tenant":"myspace.backlog.jp","userEmail":"user@example.com"}
+{"level":"info","ts":"2026-06-15T01:05:00.689Z","requestId":"57ffbf7f-...","component":"audit","action":"mcp_tool_call","tool":"backlog_query","result":"success","duration_ms":123,"tenant":"myspace.backlog.jp","userEmail":"user@example.com"}
 ```
 
 ### MCP サーバーのアクション
 
 | action | トリガー | 説明 |
 |---|---|---|
-| `dcr` | `POST /mcp/register` | Dynamic Client Registration |
-| `authorize` | `GET /mcp/authorize` | OAuth 認可ページ表示 |
-| `callback` | `GET /mcp/authorize/callback` | Backlog からのコールバック受信 |
-| `complete` | `POST /mcp/authorize/complete` | 全スペース認可完了 |
-| `token_exchange` | `POST /mcp/token` | 認可コード → トークン発行 |
-| `token_refresh` | `POST /mcp/token` | リフレッシュトークンによる更新 |
-| `tool_call` | MCP ツール実行 | `backlog_query`, `backlog_mutate` 等のツール呼び出し |
+| action | トリガー | 説明 |
+|---|---|---|
+| `mcp_dcr` | `POST /mcp/register` | Dynamic Client Registration |
+| `mcp_client_resolve` | CIMD などによるクライアント解決 | クライアント解決の失敗 |
+| `mcp_authorize` | `GET /mcp/authorize` | OAuth 認可ページ表示 |
+| `mcp_callback` | `GET /mcp/authorize/callback` | Backlog からのコールバック受信 |
+| `mcp_complete` | `POST /mcp/authorize/complete` | 全スペース認可完了 |
+| `mcp_token_exchange` | `POST /mcp/token` | 認可コード → トークン発行 |
+| `mcp_token_refresh` | `POST /mcp/token` | リフレッシュトークンによる更新 |
+| `mcp_tool_call` | MCP ツール実行 | `backlog_query`, `backlog_mutate` 等のツール呼び出し |
+| `mcp_download` | ファイルダウンロード | ダウンロードの記録 |
+
+### mcp_tool_call のフィールド
+
+| フィールド | 説明 |
+|---|---|
+| `tool` | ツール名 |
+| `duration_ms` | 実行時間（ミリ秒） |
+| `input_bytes` / `output_bytes` | 入力・出力のバイト数 |
+| `category` | ツール側のエラー分類（ある場合のみ） |
+| `error` | エラーメッセージ（エラー時のみ） |
+| `error_kind` | 正規化したエラー種別（エラー時のみ）。値と判定規則は `docs/design/remote-mcp-server.md` の「ツール呼び出しログと利用状況ビュー」を参照 |
+
+成功時は `error_kind` キー自体がありません。同じ `error_kind` は `component: "tool"` の詳細ログ行にも出力されます。
 
 ### 中継サーバーのアクション
 
@@ -215,6 +232,15 @@ backlog config hash   # 対話入力（入力は表示されない）
 | `portal_verify` | `POST /api/v1/portal/verify` | ポータルパスフレーズ検証 |
 | `portal_download` | `POST /api/v1/portal/:name/bundle` | ポータル経由バンドルダウンロード |
 | `portal_provision` | `POST /api/v1/portal/:name/provision` | プロビジョニングキー発行 |
+| `portal_oauth_start` | `GET /portal/:name/auth/start` | ポータルの OAuth ログイン開始 |
+| `portal_oauth_login` | `GET /auth/callback`（ポータル用 state の場合） | ポータル OAuth ログインの結果 |
+| `portal_logout` | `DELETE /api/v1/portal/session` | ポータルからのログアウト |
+| `admin_audit_query` | `GET /api/v1/portal/:name/admin/audit` | 監査ログ照会 |
+| `admin_usage_query` | `GET /api/v1/portal/:name/admin/usage` | 利用状況照会 |
+| `admin_passphrase_view` | `GET /api/v1/portal/:name/admin/passphrase` | パスフレーズ表示 |
+| `admin_passphrase_set` | `PUT /api/v1/portal/:name/admin/passphrase` | パスフレーズ設定 |
+| `admin_passphrase_generate` | `POST /api/v1/portal/:name/admin/passphrase/generate` | パスフレーズ生成 |
+| `admin_passphrase_clear` | `DELETE /api/v1/portal/:name/admin/passphrase` | パスフレーズ削除 |
 | `relay_bundle` | `GET /v1/relay/tenants/:name/bundle` | 設定バンドルダウンロード |
 | `bundle_auth` | バンドル認証ミドルウェア | バンドルトークン検証 |
 
@@ -232,11 +258,46 @@ backlog config hash   # 対話入力（入力は表示されない）
 | `clientIp` | クライアント IP アドレス |
 | `error` | エラーメッセージ（エラー時のみ） |
 
+### 管理画面: 利用状況
+
+- 管理画面 `/portal/<スペース>/admin` の「利用状況」タブ（監査ログとパスフレーズ管理の間）。管理者のみ。
+  表示のたびに監査イベント `admin_usage_query` が記録される。
+- 期間: 過去7日 / 過去30日（既定 7 日）。日付は JST。期間の開始は JST の日付境界 00:00、終了は現在時刻。
+- 表示内容:
+  - 期間と合計（呼び出し数・エラー数・ユーザー数）
+  - 日別推移（JST 日ごとの呼び出し・エラー・ユーザー数）
+  - ユーザー別（呼び出し・エラー率・利用日数・初回/最終利用・よく使うツール上位 3）
+  - ツール別（呼び出し・エラー率・ユーザー数・p50/p95 実行時間）
+  - エラー種別（件数・影響ユーザー数・最終発生・最新のサンプル最大 3 件）
+- サンプルのエラーメッセージと入力は先頭 300 文字に切り詰める。メールアドレスと入力は管理者にのみ表示される。
+- 「未分類」= `error_kind` 導入前に記録されたエラー。`userEmail` のない呼び出しは「不明なユーザー」。
+- 一部の集計が失敗・タイムアウトした場合は、そのセクションに注記を出して残りを表示する。
+- 利用条件: AWS でログ グループを参照できること（`AUDIT_LOG_GROUP_NAME`、Lambda では `/aws/lambda/<関数名>`）
+  かつ MCP が有効であること。満たさない環境では「この環境では利用状況を表示できません（MCP が無効、
+  またはログの参照が設定されていません）」と表示される。
+- コスト: 1 回の表示で Logs Insights クエリを 6 本並列に実行し、スキャンしたデータ量に応じて課金される
+  （20 秒で打ち切り）。集計対象はログ グループ全体（監査ログ検索と同じ）。
+
 ### CloudWatch Logs Insights クエリ例
 
+CDK スタックが保存するクエリ（名前は `backlog/<名前>`）:
+
+| 名前 | 内容 |
+|---|---|
+| `requestId でリクエスト追跡` | リクエスト ID で 1 リクエストのログを追跡 |
+| `MCP ユーザー別利用状況` | MCP ツール呼び出しをユーザー別に集計（呼び出し数・エラー数・初回/最終利用） |
+| `MCP ツール別利用状況` | ツール別の呼び出し数・エラー数・ユーザー数・p50/p95 実行時間 |
+| `MCP エラー種別` | `error_kind` 別のエラー件数・影響ユーザー数・最終発生 |
+| `MCP 日別推移（UTC 日区切り）` | 日別の呼び出し・エラー・ユーザー数。UTC 日区切りのため、管理画面（JST）とは日付の区切りが異なる |
+| `エンドポイント別レイテンシ` | アクセスログのエンドポイント別リクエスト数・p95・最大値 |
+| `監査アクション集計` | 監査イベントの action・result 別件数 |
+
+MCP エラー種別の集計例:
+
 ```
-filter component = "audit"
-| fields @timestamp, requestId, action, result, tool, space, userEmail, clientName, clientIp, error
-| sort @timestamp desc
-| limit 100
+filter component = "tool" and level = "error"
+| fields coalesce(error_kind, "unclassified") as kind, userEmail, @timestamp
+| stats count(*) as occurrences, count_distinct(userEmail) as users, latest(@timestamp) as lastSeen by kind
+| sort occurrences desc
+| limit 50
 ```

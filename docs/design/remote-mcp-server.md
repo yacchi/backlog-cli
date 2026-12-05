@@ -425,6 +425,139 @@ aws secretsmanager rotate-secret --secret-id /backlog-mcp/token-key
 3. `token_key` に新しい鍵を設定
 4. サーバーを再起動
 
+## ツール呼び出しログと利用状況ビュー
+
+MCP ツール呼び出しは構造化ログ（`component: "tool"`）と監査イベント（`component: "audit"`, `action: "mcp_tool_call"`）に記録される。
+管理画面の「利用状況」タブは、この `component: "tool"` 行を CloudWatch Logs Insights で集計して表示する。
+
+### ツール呼び出しログ
+
+`logToolCall(...).finish(result)` は次の 2 つを出力する。
+
+- `component: "tool"` の行: `tool`, `duration_ms`, `error`, `category`, `tenant`, `input`, `output`。`userEmail` は JWT に紐づいたロガーから付与される。
+- 監査イベント `component: "audit", action: "mcp_tool_call"`: `tool`, `duration_ms`, `input_bytes`, `output_bytes`, `error`, `category`。
+
+エラー時（`result.error` が空でない）は両方に `error_kind: classifyToolError(result.error, result.category)` を付ける。
+成功時は `error_kind` キーを持たない。ログレベルは従来どおり（エラー時 `error`、それ以外 `info`）。
+
+### error_kind の判定規則
+
+判定は `packages/mcp-server/src/logging/error-kind.ts` の `classifyToolError(error, category?)` が行う。純粋関数で、例外を投げない。
+
+All text tests are case-insensitive. `code N` = `/"code"\s*:\s*N(?!\d)/` or `/\(code:\s*N\)/`.
+`status N` = `/status(?: code)?:?\s*N(?!\d)/`.
+
+| # | kind | matches |
+|---|------|---------|
+| 1 | `script_syntax` | contains `[syntax_error]` |
+| 2 | `script_cli_limit` | contains `CLI call limit exceeded` |
+| 3 | `timeout` | contains `timed out` |
+| 4 | `cli_usage` | `/unknown (shorthand )?flag/`, `/unknown command/`, `/accepts (\d+\|between \d+ and \d+) arg\(s\)/`, `/requires at (least\|most) \d+ arg\(s\)/`, `/invalid argument .* for .*flag/`, `/required flag\(s\)/` |
+| 5 | `project_required` | contains `project is required` |
+| 6 | `read_only` | contains `not allowed in read-only mode` |
+| 7 | `auth` | `code 11` or `status 401` |
+| 8 | `permission` | `code 4`, `code 5` or `status 403` |
+| 9 | `rate_limited` | `code 13` or `status 429` |
+| 10 | `not_found` | `code 6`, `status 404`, or the words `not found` (`/\bnot found\b/`) |
+| 11 | `invalid_request` | `code 7` or `status 400` |
+| 12 | `decode_error` | contains `decode response` |
+| 13 | `script_runtime` | contains `[runtime_error]`, `[import_error]` or `[permission_error]`, or category `script_error` |
+| 14 | `sandbox` | category `sandbox_unavailable` or `sandbox_error` |
+| 15 | `other` | anything else (including category `exception` / `cli_error` with no text match) |
+
+`[permission_error]` is a Python PermissionError inside the sandbox, not a Backlog permission error: it must
+never be classified `permission` (no rule matches the bare word "permission"). In the table, `\|` is the regex
+alternation `|`, escaped only for Markdown.
+
+ラベル（管理画面と本書で使う日本語表示名）:
+
+| kind | label |
+|------|-------|
+| `script_syntax` | スクリプト構文エラー |
+| `script_cli_limit` | スクリプトの CLI 呼び出し上限 |
+| `timeout` | タイムアウト |
+| `cli_usage` | CLI の引数・フラグ誤り |
+| `project_required` | プロジェクト未指定 |
+| `read_only` | 読み取り専用モードでの書き込み |
+| `auth` | 認証エラー |
+| `permission` | 権限不足 |
+| `rate_limited` | レート制限 |
+| `not_found` | 対象が見つからない |
+| `invalid_request` | 不正なリクエスト |
+| `decode_error` | レスポンス解析エラー |
+| `script_runtime` | スクリプト実行時エラー |
+| `sandbox` | サンドボックス障害 |
+| `other` | その他 |
+| `unclassified` | 未分類（error_kind 導入前のログ） |
+
+### 利用状況エンドポイント
+
+`GET /api/v1/portal/:name/admin/usage?range=<7|30>`
+
+- `usageReader` を渡したときだけ登録される（渡さなければ 404）。レスポンスは `Cache-Control: no-store`。
+- 管理者セッション検証は監査ログ API（`/admin/audit`）と同じ。401 `{"error":"authentication_required"}`、403 `{"error":"forbidden"}`、
+  403 `{"error":"admin_required"}`、401 `{"error":"reauth_required"}`。
+- `range` の扱い: 省略または `""` は 7、`"7"` は 7、`"30"` は 30、それ以外は 400 `{"error":"invalid_range"}`。
+  不正な range の場合は集計も監査も行わない。
+- 成功時は 200 で `UsageReport` を返す（`partial` が true でも 200）。監査イベント `admin_usage_query` を `result: "success"` で記録する。
+- reader が reject した場合は 500 `{"error":"query_failed"}`、監査イベントは `result: "error"`。
+- 監査ログ API（`/admin/audit`）のフィルタ検証: `action` は `/^[a-z][a-z0-9_]{0,63}$/`、`user_email` は `/^[A-Za-z0-9._%+@-]{1,254}$/`、
+  `result` は `success` か `error`。違反すると 400 `{"error":"invalid_filter"}`。
+  これにより、Insights クエリに未検証の値が入ることはない。
+- relay-docker は、`auditLogGroupName` が設定され、かつ MCP 設定がある場合にだけ `CloudWatchLogsUsageReader` を作る。
+
+### 集計クエリとレポート組み立て
+
+- `packages/relay-docker/src/usage-queries.ts` に固定クエリ 6 本（`users`, `userTools`, `tools`, `daily`, `errorKinds`, `errorSamples`）を定義する。
+  どれも定数で、値を埋め込まない。読むのは `component = "tool"` の行だけ。
+  値なしの印は `"-"`（`userEmail` や入力がない）、`error_kind` のないエラーは `"unclassified"`。
+  `jstDay = floor((epochMs + 32400000) / 86400000)`（JST の日番号）。
+
+  `users` クエリ（上限 500）:
+
+  ```
+  filter component = "tool"
+  | fields coalesce(userEmail, "-") as user, strcontains(level, "error") as isError, floor((toMillis(@timestamp) + 32400000) / 86400000) as jstDay, toMillis(@timestamp) as tsMs
+  | stats count(*) as calls, sum(isError) as errors, count_distinct(jstDay) as activeDays, min(tsMs) as firstSeenMs, max(tsMs) as lastSeenMs by user
+  | sort calls desc
+  | limit 500
+  ```
+
+  `errorKinds` クエリ（上限 50）:
+
+  ```
+  filter component = "tool" and level = "error"
+  | fields coalesce(error_kind, "unclassified") as kind, userEmail, toMillis(@timestamp) as tsMs
+  | stats count(*) as occurrences, count_distinct(userEmail) as users, max(tsMs) as lastSeenMs by kind
+  | sort occurrences desc
+  | limit 50
+  ```
+
+- `usage-report.ts` の `assembleUsageReport` が結果を組み立てる。
+  - `users` ← `users` + `userTools`（`topTools` は上位 3 件）
+  - `tools` ← `tools`
+  - `daily` ← `daily`。期間内の JST 日をすべて並べ、データのない日は 0 とする。
+  - `errorKinds` ← `errorKinds` + `errorSamples`。種別ごとに最新 3 件を入れ、message と input は 300 文字まで。
+  - `errorRate` = errors / calls（calls が 0 なら 0）。
+  - totals: `calls` / `errors` は `tools` セクションから、`users` は `users` セクションから求める（`userEmail` が null の行は数えない）。
+    そのセクションに `error` があれば `null`。
+- 期間: `from` は (rangeDays - 1) 日前の JST 00:00、`to` は現在時刻。タイムスタンプは ISO 8601 UTC、値がなければ `""`、`date` は JST の `YYYY-MM-DD`。
+
+### 時間制限と部分結果
+
+`getUsage` は 1 回の呼び出しで 20 秒の時間予算（`timeoutMs`、既定 20_000）を共有する。期限は一度だけ決め、
+同時に開始した 6 本のクエリを `Promise.allSettled` で待つ。
+
+- タイムアウトしたクエリはセクションのエラーを `"timeout"` とする。それ以外の失敗は `"query_failed"`。
+- 失敗のたびに warn ログを 1 行出す: `{ component: "usage_reader", query, error_type, error }`。生のエラーメッセージはレポートに含めない。
+- セクションの `error` は、そのセクションに届くクエリのいずれかが失敗したときに設定される。行は組み立てられた分だけ残す。
+- `partial` は、いずれかのセクションが `error` を持つとき true。
+- `getUsage` は、クエリが失敗またはハングしても reject しない。
+
+### 対象範囲
+
+集計はログ グループ全体が対象で、テナントでは絞り込まない。監査ログ検索と同じ範囲になる。
+
 ## セキュリティモデル
 
 | 脅威 | 対策 |

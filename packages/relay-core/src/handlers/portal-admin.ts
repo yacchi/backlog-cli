@@ -1,7 +1,7 @@
 /**
  * Portal admin handlers.
  *
- * Provides admin-only endpoints for audit log viewing and passphrase management.
+ * Provides admin-only endpoints for audit log viewing, usage viewing and passphrase management.
  * Access requires OAuth session with Backlog admin role (roleType === 1) and
  * recent active authentication (auth_time within threshold).
  */
@@ -12,11 +12,13 @@ import type { RelayConfig, AuditLogger } from "../config/types.js";
 import { AuditActions, createAuditEvent } from "../middleware/audit.js";
 import { extractRequestContext } from "../utils/request.js";
 import { verifyPortalSessionToken, type PortalSessionClaims } from "../utils/portal-session.js";
-import type { AuditLogReader, PassphraseManager } from "../admin/types.js";
+import type { AuditLogReader, PassphraseManager, UsageReader, UsageRangeDays } from "../admin/types.js";
 
 const SESSION_COOKIE = "portal_session";
 const AUTH_TIME_THRESHOLD_SECONDS = 1800; // 30 minutes
 const BACKLOG_ROLE_ADMIN = 1;
+const AUDIT_ACTION_PATTERN = /^[a-z][a-z0-9_]{0,63}$/;
+const AUDIT_USER_EMAIL_PATTERN = /^[A-Za-z0-9._%+@-]{1,254}$/;
 
 interface AdminContext {
     claims: PortalSessionClaims;
@@ -61,6 +63,7 @@ export function createPortalAdminHandlers(
     auditLogger: AuditLogger,
     auditLogReader?: AuditLogReader,
     passphraseManager?: PassphraseManager,
+    usageReader?: UsageReader,
 ): Hono {
     const app = new Hono();
     const jwksJson = config.jwks;
@@ -95,7 +98,18 @@ export function createPortalAdminHandlers(
 
             const action = c.req.query("action") || undefined;
             const userEmail = c.req.query("user_email") || undefined;
-            const resultFilter = c.req.query("result") as "success" | "error" | undefined;
+            const resultParam = c.req.query("result") || undefined;
+
+            if (
+                (action !== undefined && !AUDIT_ACTION_PATTERN.test(action)) ||
+                (userEmail !== undefined && !AUDIT_USER_EMAIL_PATTERN.test(userEmail)) ||
+                (resultParam !== undefined && resultParam !== "success" && resultParam !== "error")
+            ) {
+                return c.json({ error: "invalid_filter" }, 400);
+            }
+
+            const resultFilter: "success" | "error" | undefined =
+                resultParam === "success" || resultParam === "error" ? resultParam : undefined;
             const limitParam = c.req.query("limit");
             const limit = limitParam ? Math.min(parseInt(limitParam, 10) || 100, 1000) : 100;
 
@@ -129,6 +143,61 @@ export function createPortalAdminHandlers(
                         action: AuditActions.ADMIN_AUDIT_QUERY,
                         domain: tenantName,
                         userId: claims.sub,
+                        userEmail: claims.email,
+                        clientIp: reqCtx.clientIp,
+                        userAgent: reqCtx.userAgent,
+                        result: "error",
+                        error: (err as Error).message,
+                    }),
+                );
+                return c.json({ error: "query_failed" }, 500);
+            }
+        });
+    }
+
+    if (usageReader) {
+        app.get("/api/v1/portal/:name/admin/usage", async (c) => {
+            const reqCtx = extractRequestContext(c);
+            const sessionCookie = getCookie(c, SESSION_COOKIE);
+            const result = await verifyAdminSession(c, jwksJson, sessionCookie);
+            if (result instanceof Response) return result;
+
+            const { claims, tenantName } = result;
+
+            const rangeParam = c.req.query("range");
+            let rangeDays: UsageRangeDays;
+            if (!rangeParam || rangeParam === "7") {
+                rangeDays = 7;
+            } else if (rangeParam === "30") {
+                rangeDays = 30;
+            } else {
+                return c.json({ error: "invalid_range" }, 400);
+            }
+
+            try {
+                const report = await usageReader.getUsage({ rangeDays });
+
+                auditLogger.log(
+                    createAuditEvent({
+                        action: AuditActions.ADMIN_USAGE_QUERY,
+                        domain: tenantName,
+                        userId: claims.sub,
+                        userName: claims.name,
+                        userEmail: claims.email,
+                        clientIp: reqCtx.clientIp,
+                        userAgent: reqCtx.userAgent,
+                        result: "success",
+                    }),
+                );
+
+                return c.json(report);
+            } catch (err) {
+                auditLogger.log(
+                    createAuditEvent({
+                        action: AuditActions.ADMIN_USAGE_QUERY,
+                        domain: tenantName,
+                        userId: claims.sub,
+                        userName: claims.name,
                         userEmail: claims.email,
                         clientIp: reqCtx.clientIp,
                         userAgent: reqCtx.userAgent,
