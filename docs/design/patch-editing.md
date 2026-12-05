@@ -251,9 +251,13 @@ CLI は `cmdutil.ParsePatchOps` と `cmdutil.BuildPatchFn(ops, prepend, append, 
   `UpdateDocumentContent`）、次にタイトルステップ（`UpdateDocument`）。これらは別々の API 呼び出しである。
   本文更新成功後にタイトル更新が失敗した場合は、警告 `document content was updated, but updating the title/emoji failed` と
   エラー `content updated but failed to update title/emoji: ...` を出す。
+  本文更新の応答で `code`（本文が更新されなかった理由、例: `NO_CHANGE`）が空でなく、かつタイトル更新も指定されている場合は、
+  警告 `document content was not updated (<CODE>); updating title/emoji` を stderr に出す。
+  `markdownIsFallback` が true の場合は、応答の `plain` がフォールバックのプレーンテキストでありMarkdownではないことを示す警告を stderr に出す（どちらの警告も出力形式によらず表示）。
   衝突時は `✗ <err>` とヒント `resolve the conflict manually, or use --content without --safe to force overwrite.` を表示する。
 - 出力: `-o json` は最後に成功した呼び出しの `UpdatedDocument` を出力する。それ以外は
   `✓ Document updated: <title> (ID: <id>)`（マージ時は `(auto-merged)` 付き）と `URL: https://<space>/document/<id>` を表示する。
+  `code` が空でない場合は `✓ Document updated` の代わりに `! Document not updated (<CODE>): <title> (ID: <id>)` を表示する（終了コードは 0）。
 
 ## 設計判断
 

@@ -332,3 +332,40 @@ func TestGetDocumentDecodesJSONObject(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateDocumentContentFallbackAndNoChange(t *testing.T) {
+	const body = `{"id":"abc","projectId":1,"title":"T","json":null,"plain":"plain text","statusId":1,"emoji":null,"createdUserId":null,"created":"2025-01-01T00:00:00Z","updatedUserId":null,"updated":null,"code":"NO_CHANGE","markdownIsFallback":true}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		docUpdateWriteJSON(w, http.StatusOK, body)
+	}))
+	defer server.Close()
+
+	client := newDocUpdateTestClient(t, server)
+	doc, err := client.UpdateDocumentContent(context.Background(), "abc", "# hi\n")
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if doc.Code != "NO_CHANGE" || !doc.MarkdownIsFallback {
+		t.Errorf("Code = %q, MarkdownIsFallback = %v", doc.Code, doc.MarkdownIsFallback)
+	}
+	if doc.CreatedUserID != 0 || doc.UpdatedUserID != 0 {
+		t.Errorf("user IDs = %d, %d, want 0", doc.CreatedUserID, doc.UpdatedUserID)
+	}
+}
+
+func TestUpdateDocumentNullUserIDsDecode(t *testing.T) {
+	const body = `{"id":"abc","projectId":1,"title":"T","json":null,"plain":null,"statusId":1,"emoji":null,"createdUserId":null,"created":"2025-01-01T00:00:00Z","updatedUserId":null,"updated":null}`
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		docUpdateWriteJSON(w, http.StatusOK, body)
+	}))
+	defer server.Close()
+
+	client := newDocUpdateTestClient(t, server)
+	doc, err := client.UpdateDocument(context.Background(), "abc", &UpdateDocumentInput{Title: docUpdatePtr("T")})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if doc.CreatedUserID != 0 || doc.UpdatedUserID != 0 || doc.Code != "" || doc.MarkdownIsFallback {
+		t.Errorf("unexpected doc: %+v", doc)
+	}
+}

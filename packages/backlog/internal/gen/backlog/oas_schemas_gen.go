@@ -1125,6 +1125,154 @@ func (s *DocumentComment) SetUpdated(val OptNilString) {
 }
 
 // Merged schema.
+// Ref: #/components/schemas/DocumentContentUpdateResult
+type DocumentContentUpdateResult struct {
+	ID                 OptString    `json:"id"`
+	ProjectId          OptInt       `json:"projectId"`
+	Title              OptString    `json:"title"`
+	JSON               jx.Raw       `json:"json"`
+	Plain              OptNilString `json:"plain"`
+	StatusId           OptInt       `json:"statusId"`
+	Emoji              OptNilString `json:"emoji"`
+	CreatedUserId      OptNilInt    `json:"createdUserId"`
+	Created            OptString    `json:"created"`
+	UpdatedUserId      OptNilInt    `json:"updatedUserId"`
+	Updated            OptNilString `json:"updated"`
+	Code               OptNilString `json:"code"`
+	MarkdownIsFallback OptBool      `json:"markdownIsFallback"`
+}
+
+// GetID returns the value of ID.
+func (s *DocumentContentUpdateResult) GetID() OptString {
+	return s.ID
+}
+
+// GetProjectId returns the value of ProjectId.
+func (s *DocumentContentUpdateResult) GetProjectId() OptInt {
+	return s.ProjectId
+}
+
+// GetTitle returns the value of Title.
+func (s *DocumentContentUpdateResult) GetTitle() OptString {
+	return s.Title
+}
+
+// GetJSON returns the value of JSON.
+func (s *DocumentContentUpdateResult) GetJSON() jx.Raw {
+	return s.JSON
+}
+
+// GetPlain returns the value of Plain.
+func (s *DocumentContentUpdateResult) GetPlain() OptNilString {
+	return s.Plain
+}
+
+// GetStatusId returns the value of StatusId.
+func (s *DocumentContentUpdateResult) GetStatusId() OptInt {
+	return s.StatusId
+}
+
+// GetEmoji returns the value of Emoji.
+func (s *DocumentContentUpdateResult) GetEmoji() OptNilString {
+	return s.Emoji
+}
+
+// GetCreatedUserId returns the value of CreatedUserId.
+func (s *DocumentContentUpdateResult) GetCreatedUserId() OptNilInt {
+	return s.CreatedUserId
+}
+
+// GetCreated returns the value of Created.
+func (s *DocumentContentUpdateResult) GetCreated() OptString {
+	return s.Created
+}
+
+// GetUpdatedUserId returns the value of UpdatedUserId.
+func (s *DocumentContentUpdateResult) GetUpdatedUserId() OptNilInt {
+	return s.UpdatedUserId
+}
+
+// GetUpdated returns the value of Updated.
+func (s *DocumentContentUpdateResult) GetUpdated() OptNilString {
+	return s.Updated
+}
+
+// GetCode returns the value of Code.
+func (s *DocumentContentUpdateResult) GetCode() OptNilString {
+	return s.Code
+}
+
+// GetMarkdownIsFallback returns the value of MarkdownIsFallback.
+func (s *DocumentContentUpdateResult) GetMarkdownIsFallback() OptBool {
+	return s.MarkdownIsFallback
+}
+
+// SetID sets the value of ID.
+func (s *DocumentContentUpdateResult) SetID(val OptString) {
+	s.ID = val
+}
+
+// SetProjectId sets the value of ProjectId.
+func (s *DocumentContentUpdateResult) SetProjectId(val OptInt) {
+	s.ProjectId = val
+}
+
+// SetTitle sets the value of Title.
+func (s *DocumentContentUpdateResult) SetTitle(val OptString) {
+	s.Title = val
+}
+
+// SetJSON sets the value of JSON.
+func (s *DocumentContentUpdateResult) SetJSON(val jx.Raw) {
+	s.JSON = val
+}
+
+// SetPlain sets the value of Plain.
+func (s *DocumentContentUpdateResult) SetPlain(val OptNilString) {
+	s.Plain = val
+}
+
+// SetStatusId sets the value of StatusId.
+func (s *DocumentContentUpdateResult) SetStatusId(val OptInt) {
+	s.StatusId = val
+}
+
+// SetEmoji sets the value of Emoji.
+func (s *DocumentContentUpdateResult) SetEmoji(val OptNilString) {
+	s.Emoji = val
+}
+
+// SetCreatedUserId sets the value of CreatedUserId.
+func (s *DocumentContentUpdateResult) SetCreatedUserId(val OptNilInt) {
+	s.CreatedUserId = val
+}
+
+// SetCreated sets the value of Created.
+func (s *DocumentContentUpdateResult) SetCreated(val OptString) {
+	s.Created = val
+}
+
+// SetUpdatedUserId sets the value of UpdatedUserId.
+func (s *DocumentContentUpdateResult) SetUpdatedUserId(val OptNilInt) {
+	s.UpdatedUserId = val
+}
+
+// SetUpdated sets the value of Updated.
+func (s *DocumentContentUpdateResult) SetUpdated(val OptNilString) {
+	s.Updated = val
+}
+
+// SetCode sets the value of Code.
+func (s *DocumentContentUpdateResult) SetCode(val OptNilString) {
+	s.Code = val
+}
+
+// SetMarkdownIsFallback sets the value of MarkdownIsFallback.
+func (s *DocumentContentUpdateResult) SetMarkdownIsFallback(val OptBool) {
+	s.MarkdownIsFallback = val
+}
+
+// Merged schema.
 // Ref: #/components/schemas/DocumentDetail
 type DocumentDetail struct {
 	ID          OptString     `json:"id"`
@@ -1392,9 +1540,9 @@ type DocumentUpdateResult struct {
 	Plain         OptNilString `json:"plain"`
 	StatusId      OptInt       `json:"statusId"`
 	Emoji         OptNilString `json:"emoji"`
-	CreatedUserId OptInt       `json:"createdUserId"`
+	CreatedUserId OptNilInt    `json:"createdUserId"`
 	Created       OptString    `json:"created"`
-	UpdatedUserId OptInt       `json:"updatedUserId"`
+	UpdatedUserId OptNilInt    `json:"updatedUserId"`
 	Updated       OptNilString `json:"updated"`
 }
 
@@ -1434,7 +1582,7 @@ func (s *DocumentUpdateResult) GetEmoji() OptNilString {
 }
 
 // GetCreatedUserId returns the value of CreatedUserId.
-func (s *DocumentUpdateResult) GetCreatedUserId() OptInt {
+func (s *DocumentUpdateResult) GetCreatedUserId() OptNilInt {
 	return s.CreatedUserId
 }
 
@@ -1444,7 +1592,7 @@ func (s *DocumentUpdateResult) GetCreated() OptString {
 }
 
 // GetUpdatedUserId returns the value of UpdatedUserId.
-func (s *DocumentUpdateResult) GetUpdatedUserId() OptInt {
+func (s *DocumentUpdateResult) GetUpdatedUserId() OptNilInt {
 	return s.UpdatedUserId
 }
 
@@ -1489,7 +1637,7 @@ func (s *DocumentUpdateResult) SetEmoji(val OptNilString) {
 }
 
 // SetCreatedUserId sets the value of CreatedUserId.
-func (s *DocumentUpdateResult) SetCreatedUserId(val OptInt) {
+func (s *DocumentUpdateResult) SetCreatedUserId(val OptNilInt) {
 	s.CreatedUserId = val
 }
 
@@ -1499,7 +1647,7 @@ func (s *DocumentUpdateResult) SetCreated(val OptString) {
 }
 
 // SetUpdatedUserId sets the value of UpdatedUserId.
-func (s *DocumentUpdateResult) SetUpdatedUserId(val OptInt) {
+func (s *DocumentUpdateResult) SetUpdatedUserId(val OptNilInt) {
 	s.UpdatedUserId = val
 }
 

@@ -175,6 +175,15 @@ func editApply(ctx context.Context, client editDocumentClient, documentID string
 		contentUpdated = true
 	}
 
+	if contentUpdated {
+		if doc.Code != "" && plan.titleInput != nil {
+			_, _ = fmt.Fprintf(errOut, "%s document content was not updated (%s); updating title/emoji\n", ui.Yellow("!"), doc.Code)
+		}
+		if doc.MarkdownIsFallback {
+			_, _ = fmt.Fprintf(errOut, "%s the response's plain text is fallback text, not Markdown; do not reuse it as document content\n", ui.Yellow("!"))
+		}
+	}
+
 	if plan.titleInput != nil {
 		updated, err := client.UpdateDocument(ctx, documentID, plan.titleInput)
 		if err != nil {
@@ -197,12 +206,18 @@ func editPrintResult(out io.Writer, output, space string, doc *api.UpdatedDocume
 		enc.SetIndent("", "  ")
 		return enc.Encode(doc)
 	}
-	label := "Document updated"
-	if merged {
-		label = "Document updated (auto-merged)"
-	}
-	if _, err := fmt.Fprintf(out, "%s %s: %s (ID: %s)\n", ui.Green("✓"), label, doc.Title, doc.ID); err != nil {
-		return err
+	if doc.Code != "" {
+		if _, err := fmt.Fprintf(out, "%s Document not updated (%s): %s (ID: %s)\n", ui.Yellow("!"), doc.Code, doc.Title, doc.ID); err != nil {
+			return err
+		}
+	} else {
+		label := "Document updated"
+		if merged {
+			label = "Document updated (auto-merged)"
+		}
+		if _, err := fmt.Fprintf(out, "%s %s: %s (ID: %s)\n", ui.Green("✓"), label, doc.Title, doc.ID); err != nil {
+			return err
+		}
 	}
 	url := fmt.Sprintf("https://%s/document/%s", space, doc.ID)
 	_, err := fmt.Fprintf(out, "URL: %s\n", ui.Cyan(url))

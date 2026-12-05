@@ -13846,7 +13846,7 @@ func (s *Server) handleUpdateDocumentContentRequest(args [1]string, argsEscaped 
 		}
 	}()
 
-	var response *DocumentUpdateResult
+	var response *DocumentContentUpdateResult
 	if m := s.cfg.Middleware; m != nil {
 		mreq := middleware.Request{
 			Context:          ctx,
@@ -13867,7 +13867,7 @@ func (s *Server) handleUpdateDocumentContentRequest(args [1]string, argsEscaped 
 		type (
 			Request  = OptUpdateDocumentContentReq
 			Params   = UpdateDocumentContentParams
-			Response = *DocumentUpdateResult
+			Response = *DocumentContentUpdateResult
 		)
 		response, err = middleware.HookMiddleware[
 			Request,

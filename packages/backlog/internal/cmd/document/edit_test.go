@@ -290,3 +290,42 @@ func TestEditPrintResult(t *testing.T) {
 		}
 	})
 }
+
+func TestEditApply_NoChangeNoteBeforeTitleUpdate(t *testing.T) {
+	client := &editFakeClient{
+		contentDoc: &api.UpdatedDocument{ID: "d1", Code: "NO_CHANGE"},
+		titleDoc:   &api.UpdatedDocument{ID: "d1", Title: "T"},
+	}
+	plan := editPlan{direct: true, content: "# A", titleInput: &api.UpdateDocumentInput{Title: editTestStr("T")}}
+	var errOut bytes.Buffer
+
+	doc, _, err := editApply(context.Background(), client, "d1", plan, &errOut)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if doc != client.titleDoc {
+		t.Fatalf("want title result, got %+v", doc)
+	}
+	want := "! document content was not updated (NO_CHANGE); updating title/emoji\n"
+	if !strings.Contains(errOut.String(), want) {
+		t.Fatalf("errOut = %q, want to contain %q", errOut.String(), want)
+	}
+}
+
+func TestEditPrintResult_NoChange(t *testing.T) {
+	d := &api.UpdatedDocument{ID: "abc123", Title: "Doc", Code: "NO_CHANGE"}
+	var out bytes.Buffer
+	if err := editPrintResult(&out, "", "sp.backlog.jp", d, false); err != nil {
+		t.Fatal(err)
+	}
+	s := out.String()
+	if strings.Contains(s, "✓ Document updated") {
+		t.Fatalf("out = %q", s)
+	}
+	if !strings.Contains(s, "Document not updated (NO_CHANGE): Doc (ID: abc123)") {
+		t.Fatalf("out = %q", s)
+	}
+	if !strings.Contains(s, "https://sp.backlog.jp/document/abc123") {
+		t.Fatalf("out = %q", s)
+	}
+}
