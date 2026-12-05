@@ -195,8 +195,6 @@ backlog config hash   # 対話入力（入力は表示されない）
 
 | action | トリガー | 説明 |
 |---|---|---|
-| action | トリガー | 説明 |
-|---|---|---|
 | `mcp_dcr` | `POST /mcp/register` | Dynamic Client Registration |
 | `mcp_client_resolve` | CIMD などによるクライアント解決 | クライアント解決の失敗 |
 | `mcp_authorize` | `GET /mcp/authorize` | OAuth 認可ページ表示 |
@@ -206,6 +204,8 @@ backlog config hash   # 対話入力（入力は表示されない）
 | `mcp_token_refresh` | `POST /mcp/token` | リフレッシュトークンによる更新 |
 | `mcp_tool_call` | MCP ツール実行 | `backlog_query`, `backlog_mutate` 等のツール呼び出し |
 | `mcp_download` | ファイルダウンロード | ダウンロードの記録 |
+
+`mcp_token_exchange` / `mcp_token_refresh` で Backlog からメールアドレスを取れなかったときは、その理由を `user_info_error`（`status 429`、`no_mail_address`、`network_error`、`decrypt_error`）に載せます。更新時に取れなかった場合は、前のトークンのメールアドレスを引き継ぎます。
 
 ### mcp_tool_call のフィールド
 
@@ -271,6 +271,7 @@ backlog config hash   # 対話入力（入力は表示されない）
   - エラー種別（件数・影響ユーザー数・最終発生・最新のサンプル最大 3 件）
 - サンプルのエラーメッセージと入力は先頭 300 文字に切り詰める。メールアドレスと入力は管理者にのみ表示される。
 - 「未分類」= `error_kind` 導入前に記録されたエラー。`userEmail` のない呼び出しは「不明なユーザー」。
+  更新時はメールアドレスを引き継ぐため、不明になるのは初回のトークン発行で取れなかった場合（`mcp_token_exchange` の `user_info_error` で確認できる）と、引き継ぎ導入前に発行されたトークンに限られる。
 - 一部の集計が失敗・タイムアウトした場合は、そのセクションに注記を出して残りを表示する。
 - 利用条件: AWS でログ グループを参照できること（`AUDIT_LOG_GROUP_NAME`、Lambda では `/aws/lambda/<関数名>`）
   かつ MCP が有効であること。満たさない環境では「この環境では利用状況を表示できません（MCP が無効、
