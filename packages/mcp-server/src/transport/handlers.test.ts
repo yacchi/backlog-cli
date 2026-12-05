@@ -1,4 +1,5 @@
 import { describe, it, expect, beforeAll, afterAll } from "vitest";
+import { createHash } from "node:crypto";
 import { mkdtemp, writeFile, chmod, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -678,5 +679,203 @@ describe("MCP transport — modern result envelope", () => {
         expect(res.result.resultType).toBeUndefined();
         expect(res.result.ttlMs).toBeUndefined();
         expect(res.result._meta).toBeUndefined();
+    });
+});
+
+const SKILLS_EXTENSION = "io.modelcontextprotocol/skills";
+const SKILL_URIS = [
+    "skill://backlog-analysis/SKILL.md",
+    "skill://backlog-content/SKILL.md",
+    "skill://backlog-issues/SKILL.md",
+];
+
+interface SkillsListResult {
+    resultType: string;
+    ttlMs: number;
+    cacheScope: string;
+    skills: Array<{ uri: string; frontmatter: { name: string }; resources: Array<{ uri: string; digest: string; size: number }> }>;
+}
+
+interface SkillsGetResult {
+    resultType: string;
+    ttlMs: number;
+    cacheScope: string;
+    skill: { uri: string; resources: unknown[] };
+}
+
+interface ResourcesReadResult {
+    contents: Array<{ uri: string; mimeType: string; text: string }>;
+}
+
+/** Modern request helper: declares the revision in both `_meta` and the mirrored header. */
+function modernRequest<T>(
+    app: Awaited<ReturnType<typeof createMcpApp>>,
+    method: string,
+    params: Record<string, unknown> = {},
+    headers: Record<string, string> = {},
+) {
+    return rawRequest<T>(
+        app,
+        { method, params: { ...params, _meta: { "io.modelcontextprotocol/protocolVersion": MODERN } } },
+        { "MCP-Protocol-Version": MODERN, "Mcp-Method": method, ...headers },
+    );
+}
+
+function makeScriptApp() {
+    return createMcpApp({ config: makeConfig(), runScript: async () => ({ result: "" }) });
+}
+
+describe("MCP transport — skills capability declaration", () => {
+    it("declares the skills extension and resources only in modern server/discover", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest<{ capabilities: unknown }>(app, "server/discover");
+        expect(body.result.capabilities).toEqual({
+            tools: { listChanged: false },
+            prompts: { listChanged: false },
+            resources: {},
+            extensions: { [SKILLS_EXTENSION]: {} },
+        });
+    });
+
+    it("keeps legacy initialize capabilities limited to tools and prompts", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const res = await jsonRpcRequest<{ capabilities: unknown }>(app, "initialize", {
+            protocolVersion: "2025-11-25",
+            capabilities: {},
+            clientInfo: { name: "test", version: "1.0" },
+        });
+        expect(res.result.capabilities).toEqual({
+            tools: { listChanged: false },
+            prompts: { listChanged: false },
+        });
+    });
+});
+
+describe("MCP transport — skills for legacy clients", () => {
+    it.each(["skills/list", "skills/get", "resources/read"])("answers legacy %s with -32601 over HTTP 200", async (method) => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { status, body } = await rawRequest(app, { method, params: { uri: SKILL_URIS[0] } });
+        expect(status).toBe(200);
+        expect(body.error.code).toBe(-32601);
+    });
+});
+
+describe("MCP transport — skills/list", () => {
+    it("lists the three skills with freshness hints when script tools are enabled", async () => {
+        await initTestKeys();
+        const app = await makeScriptApp();
+        const { status, body } = await modernRequest<SkillsListResult>(app, "skills/list");
+        expect(status).toBe(200);
+        expect(body.result.resultType).toBe("complete");
+        expect(body.result.ttlMs).toBe(300_000);
+        expect(body.result.cacheScope).toBe("private");
+        expect(body.result.skills.map((s) => s.uri)).toEqual(SKILL_URIS);
+        for (const skill of body.result.skills) {
+            expect(skill.uri.split("/")[2]).toBe(skill.frontmatter.name);
+        }
+    });
+
+    it("hides backlog-analysis when script tools are disabled", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest<SkillsListResult>(app, "skills/list");
+        expect(body.result.skills.map((s) => s.uri)).toEqual(SKILL_URIS.slice(1));
+    });
+
+    it("never returns a pagination cursor", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest<SkillsListResult & { nextCursor?: string }>(app, "skills/list", { cursor: "x" });
+        expect(body.result.nextCursor).toBeUndefined();
+        expect(body.result.skills.length).toBe(2);
+    });
+
+    it("reports a digest and size for each resource that match the bytes resources/read serves", async () => {
+        await initTestKeys();
+        const app = await makeScriptApp();
+        const { body } = await modernRequest<SkillsListResult>(app, "skills/list");
+        for (const skill of body.result.skills) {
+            expect(skill.resources.map((r) => r.uri)).toContain(skill.uri);
+            for (const resource of skill.resources) {
+                const { body: read } = await modernRequest<ResourcesReadResult>(app, "resources/read", { uri: resource.uri });
+                const bytes = Buffer.from(read.result.contents[0].text, "utf8");
+                expect(resource.size).toBe(bytes.length);
+                expect(resource.digest).toBe(`sha256:${createHash("sha256").update(bytes).digest("hex")}`);
+            }
+        }
+    });
+});
+
+describe("MCP transport — skills/get", () => {
+    it("returns the skill for a visible SKILL.md URI", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { status, body } = await modernRequest<SkillsGetResult>(
+            app,
+            "skills/get",
+            { uri: SKILL_URIS[2] },
+            { "Mcp-Name": SKILL_URIS[2] },
+        );
+        expect(status).toBe(200);
+        expect(body.result.skill.uri).toBe(SKILL_URIS[2]);
+        expect(body.result.skill.resources.length).toBeGreaterThan(0);
+        expect(body.result.ttlMs).toBe(300_000);
+        expect(body.result.cacheScope).toBe("private");
+    });
+
+    it("rejects an unknown skill URI with -32602", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest(app, "skills/get", { uri: "skill://nope/SKILL.md" });
+        expect(body.error.code).toBe(-32602);
+    });
+
+    it("rejects the URI of a hidden skill with -32602 when script tools are disabled", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest(app, "skills/get", { uri: SKILL_URIS[0] });
+        expect(body.error.code).toBe(-32602);
+    });
+
+    it("rejects a Mcp-Name header that does not match the requested URI with -32020", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { status, body } = await modernRequest(
+            app,
+            "skills/get",
+            { uri: SKILL_URIS[2] },
+            { "Mcp-Name": SKILL_URIS[1] },
+        );
+        expect(status).toBe(400);
+        expect(body.error.code).toBe(-32020);
+    });
+});
+
+describe("MCP transport — resources/read", () => {
+    it("serves a file of a visible skill", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest<ResourcesReadResult>(app, "resources/read", { uri: SKILL_URIS[2] });
+        expect(body.result.contents).toHaveLength(1);
+        expect(body.result.contents[0].uri).toBe(SKILL_URIS[2]);
+        expect(body.result.contents[0].mimeType).toBe("text/markdown");
+        expect(body.result.contents[0].text).toContain("name: backlog-issues");
+    });
+
+    it("rejects a non-skill URI with -32602", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest(app, "resources/read", { uri: "https://example.com/SKILL.md" });
+        expect(body.error.code).toBe(-32602);
+    });
+
+    it("rejects a hidden skill's file with -32602 when script tools are disabled", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig() });
+        const { body } = await modernRequest(app, "resources/read", { uri: SKILL_URIS[0] });
+        expect(body.error.code).toBe(-32602);
     });
 });

@@ -15,7 +15,8 @@
     "build": "tsup src/index.ts --format esm --dts --clean",
     "dev": "tsup src/index.ts --format esm --dts --watch",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "gen:skills": "node scripts/gen-skills.ts"
   },
   "dependencies": {
     "@hono/node-server": "^1.14.0",

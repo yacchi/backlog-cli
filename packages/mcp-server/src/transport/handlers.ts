@@ -9,6 +9,7 @@ import { Logger, LOGGER_CONTEXT_KEY, logToolCall, auditEvent, type LoggingConfig
 import type { TokenPayload, SigningKeys } from "../crypto/jwt.js";
 import { listSpaceEntries } from "../crypto/jwt.js";
 import { seal, open, DecryptError } from "../crypto/secret.js";
+import { skillRegistry } from "../skills/registry.js";
 
 export interface ScriptFile {
     content: string;
@@ -54,11 +55,21 @@ const SERVER_INFO = { name: "backlog-mcp-server", version: "0.1.0" };
 /** Cache hints for modern results. Lists depend on the caller's token → private. */
 const LIST_TTL_MS = 300_000;
 const DISCOVER_TTL_MS = 3_600_000;
-const CACHEABLE_LIST_METHODS = new Set(["tools/list", "prompts/list"]);
+const CACHEABLE_LIST_METHODS = new Set(["tools/list", "prompts/list", "skills/list", "skills/get"]);
 
-const SERVER_CAPABILITIES = {
+const SKILLS_EXTENSION = "io.modelcontextprotocol/skills";
+
+/** Legacy `initialize` capabilities. Skills are not advertised to legacy clients. */
+const LEGACY_CAPABILITIES = {
     tools: { listChanged: false },
     prompts: { listChanged: false },
+};
+
+/** Modern `server/discover` capabilities. Declaring the skills extension requires `resources`. */
+const MODERN_CAPABILITIES = {
+    ...LEGACY_CAPABILITIES,
+    resources: {},
+    extensions: { [SKILLS_EXTENSION]: {} },
 };
 
 const SERVER_INSTRUCTIONS = `Backlog CLI MCP Server — provides Backlog project management via the \`backlog\` CLI, a GitHub CLI (gh) compatible command-line tool for Backlog.
@@ -515,7 +526,7 @@ export function createTransportHandlers(
             );
         }
 
-        const result = await handleMethod(c, req, token, access);
+        const result = await handleMethod(c, req, token, access, protocol.modern);
         if (protocol.modern) {
             decorateModernResult(req.method, result);
             // Modern transport binding: an unimplemented method is a 404 whose
@@ -547,6 +558,7 @@ export function createTransportHandlers(
         req: JsonRpcRequest,
         token: TokenPayload,
         access: SpaceAccess,
+        modern: boolean,
     ): Promise<JsonRpcResponse> {
         switch (req.method) {
             // Modern discovery: supported versions, capabilities and identity in
@@ -556,7 +568,7 @@ export function createTransportHandlers(
                 return jsonRpcResult(req.id, {
                     resultType: "complete",
                     supportedVersions: SUPPORTED_PROTOCOL_VERSIONS,
-                    capabilities: SERVER_CAPABILITIES,
+                    capabilities: MODERN_CAPABILITIES,
                     instructions: SERVER_INSTRUCTIONS,
                     ttlMs: DISCOVER_TTL_MS,
                     cacheScope: "public",
@@ -573,7 +585,7 @@ export function createTransportHandlers(
                     : LEGACY_PROTOCOL_VERSIONS[0];
                 return jsonRpcResult(req.id, {
                     protocolVersion: negotiated,
-                    capabilities: SERVER_CAPABILITIES,
+                    capabilities: LEGACY_CAPABILITIES,
                     serverInfo: SERVER_INFO,
                     instructions: SERVER_INSTRUCTIONS,
                 });
@@ -600,6 +612,48 @@ export function createTransportHandlers(
 
             case "ping":
                 return jsonRpcResult(req.id, {});
+
+            // Skills exist only for modern clients; legacy requests get the same
+            // method-not-found answer as any unknown method.
+            case "skills/list":
+            case "skills/get":
+            case "resources/read":
+                if (!modern) {
+                    return jsonRpcError(req.id, -32601, `Method not found: ${req.method}`);
+                }
+                return handleSkillMethod(req);
+
+            default:
+                return jsonRpcError(req.id, -32601, `Method not found: ${req.method}`);
+        }
+    }
+
+    function handleSkillMethod(req: JsonRpcRequest): JsonRpcResponse {
+        const visibility = { scriptTools: hasScript };
+        const params = req.params as { uri?: unknown } | undefined;
+        const uri = typeof params?.uri === "string" ? params.uri : undefined;
+
+        switch (req.method) {
+            case "skills/list":
+                return jsonRpcResult(req.id, {
+                    skills: skillRegistry.list(visibility),
+                });
+
+            case "skills/get": {
+                const skill = uri !== undefined ? skillRegistry.get(uri, visibility) : undefined;
+                if (!skill) {
+                    return jsonRpcError(req.id, -32602, `Unknown skill: ${uri ?? ""}`);
+                }
+                return jsonRpcResult(req.id, { skill });
+            }
+
+            case "resources/read": {
+                const content = uri !== undefined ? skillRegistry.read(uri, visibility) : undefined;
+                if (!content) {
+                    return jsonRpcError(req.id, -32602, `Unknown resource: ${uri ?? ""}`);
+                }
+                return jsonRpcResult(req.id, { contents: [content] });
+            }
 
             default:
                 return jsonRpcError(req.id, -32601, `Method not found: ${req.method}`);
