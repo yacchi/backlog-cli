@@ -331,7 +331,10 @@ export class RelayStack extends cdk.Stack {
         tagOrDigest: imageTag,
       }),
       architecture: lambda.Architecture.ARM_64,
-      memorySize: mcpEnabled ? 1024 : 512,
+      // MCP 有効時は sandbox worker（Pyodide）の起動が CPU 待ちになる。Lambda の CPU は
+      // メモリに比例するため 3008MB（約 1.7 vCPU）にする。本番の計測で初回起動は
+      // 1024MB の約 16 秒 → 3008MB の約 4〜6 秒に短縮した。
+      memorySize: mcpEnabled ? 3008 : 512,
       loggingFormat: LoggingFormat.JSON,
       timeout: mcpEnabled
         ? cdk.Duration.seconds(120)
