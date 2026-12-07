@@ -666,7 +666,17 @@ MCP 有効時（いずれかのテナントに `mcp` 設定がある場合）、
 - Go CLI バイナリ + Deno + sandbox-worker を Lambda にバンドル
 - MCP token key を SM で自動生成 + ローテーション Lambda 作成
 - Relay secrets（client_secret, JWKS, passphrase_hash）を SM に保存
-- メモリ 512MB → 1024MB、タイムアウト 10s → 120s に拡張
+- メモリ 512MB → 3008MB、タイムアウト 10s → 120s に拡張
+
+メモリを 3008MB にするのは、sandbox worker の起動を速くするため。Lambda の CPU はメモリに比例し、
+worker の起動（大半は Pyodide の標準ライブラリとインタープリターの初期化）は CPU 待ちになる。
+本番で新しいインスタンスの初回起動を測った値:
+
+| メモリ | CPU | worker の起動 |
+|---|---|---|
+| 1024MB | 約 0.6 vCPU | 16〜17 秒 |
+| 1769MB | 1 vCPU | 7〜8 秒 |
+| 3008MB | 約 1.7 vCPU | 4〜6 秒 |
 
 relay-docker（Docker 構成）では、起動時に sandbox worker を warm-up します（fire-and-forget、サーバーの起動は待ちません）。Lambda 構成の起動動作は変更していません。
 
