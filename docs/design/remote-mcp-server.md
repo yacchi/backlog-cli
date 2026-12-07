@@ -666,10 +666,10 @@ MCP 有効時（いずれかのテナントに `mcp` 設定がある場合）、
 - Go CLI バイナリ + Deno + sandbox-worker を Lambda にバンドル
 - MCP token key を SM で自動生成 + ローテーション Lambda 作成
 - Relay secrets（client_secret, JWKS, passphrase_hash）を SM に保存
-- メモリ 512MB → 3008MB、タイムアウト 10s → 120s に拡張
+- メモリ 512MB → 1769MB、タイムアウト 10s → 120s に拡張
 
-メモリを 3008MB にするのは、sandbox worker の起動を速くするため。Lambda の CPU はメモリに比例し、
-worker の起動（大半は Pyodide の標準ライブラリとインタープリターの初期化）は CPU 待ちになる。
+メモリを 1769MB（ちょうど 1 vCPU）にするのは、sandbox worker の起動を速くするため。Lambda の CPU は
+メモリに比例し、worker の起動（大半は Pyodide の標準ライブラリとインタープリターの初期化）は CPU 待ちになる。
 本番で新しいインスタンスの初回起動を測った値:
 
 | メモリ | CPU | worker の起動 |
@@ -677,6 +677,14 @@ worker の起動（大半は Pyodide の標準ライブラリとインタープ�
 | 1024MB | 約 0.6 vCPU | 16〜17 秒 |
 | 1769MB | 1 vCPU | 7〜8 秒 |
 | 3008MB | 約 1.7 vCPU | 4〜6 秒 |
+
+1769MB を選んだのは、cold start と warm のリクエスト、費用の釣り合いから。
+
+- cold start は 1024MB の半分以下になる。3008MB との差は 1 回あたり約 2.5 秒で、MCP の利用では誤差の範囲。
+- warm のリクエストは CLI の実行と Backlog API の待ちが中心で、CPU を増やしても速くなりにくい。
+  費用はメモリにほぼ比例して増えるので、1 vCPU を超える分は見合わない。
+- 1 vCPU を超えても少し速くなるのは、JS の実行は 1 スレッドでも、V8 が WASM の最適化コンパイル（TurboFan）や
+  GC を別のスレッドで進めるため、と見ている（arm64 の Graviton は SMT を持たないので、物理コアの占有では説明しにくい）。未検証。
 
 relay-docker（Docker 構成）では、起動時に sandbox worker を warm-up します（fire-and-forget、サーバーの起動は待ちません）。Lambda 構成の起動動作は変更していません。
 
