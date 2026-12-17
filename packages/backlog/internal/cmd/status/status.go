@@ -1,9 +1,7 @@
 package status
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -129,9 +127,7 @@ func runStatus(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(summary)
+		return cmdutil.OutputJSONFromProfile(summary, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		return renderStatus(summary, profile, display)
 	}

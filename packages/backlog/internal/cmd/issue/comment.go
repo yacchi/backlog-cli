@@ -2,9 +2,7 @@ package issue
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -144,9 +142,7 @@ func runAddComment(c *cobra.Command, issueKey string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(comment)
+		return cmdutil.OutputJSONFromProfile(comment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Added comment #%d to %s", comment.ID, issueKey)
 		url := fmt.Sprintf("https://%s/view/%s#comment-%d", profile.Space, issueKey, comment.ID)
@@ -239,9 +235,7 @@ func runEditComment(c *cobra.Command, issueKey string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(comment)
+		return cmdutil.OutputJSONFromProfile(comment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Updated comment #%d on %s", comment.ID, issueKey)
 		url := fmt.Sprintf("https://%s/view/%s#comment-%d", profile.Space, issueKey, comment.ID)
@@ -326,9 +320,7 @@ func runDeleteLastComment(c *cobra.Command, issueKey string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(deletedComment)
+		return cmdutil.OutputJSONFromProfile(deletedComment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Deleted comment #%d from %s", comment.ID, issueKey)
 		return nil

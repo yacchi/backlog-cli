@@ -1,7 +1,6 @@
 package priority
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -37,9 +36,7 @@ func runList(cmd *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(priorities)
+		return cmdutil.OutputJSONFromProfile(priorities, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if len(priorities) == 0 {
 			fmt.Println("No priorities found")

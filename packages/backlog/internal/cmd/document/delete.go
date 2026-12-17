@@ -1,9 +1,7 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -73,9 +71,7 @@ func runDelete(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(deleted)
+		return cmdutil.OutputJSONFromProfile(deleted, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Deleted document: %s (ID: %s)", deleted.Title, deleted.ID)
 		return nil

@@ -1,7 +1,6 @@
 package issue_type
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -44,9 +43,7 @@ func runIssueTypeList(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issueTypes)
+		return cmdutil.OutputJSONFromProfile(issueTypes, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if len(issueTypes) == 0 {
 			fmt.Println("No issue types found.")

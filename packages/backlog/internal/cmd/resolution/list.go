@@ -1,7 +1,6 @@
 package resolution
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -39,9 +38,7 @@ func runList(cmd *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(resolutions)
+		return cmdutil.OutputJSONFromProfile(resolutions, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if len(resolutions) == 0 {
 			fmt.Println("No resolutions found")

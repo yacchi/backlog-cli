@@ -1,9 +1,7 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/AlecAivazis/survey/v2"
@@ -112,9 +110,7 @@ func runComment(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(comment)
+		return cmdutil.OutputJSONFromProfile(comment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Comment added to PR #%d\n", ui.Green("✓"), prNumber)
 		url := fmt.Sprintf("https://%s/git/%s/%s/pullRequests/%d#comment-%d",

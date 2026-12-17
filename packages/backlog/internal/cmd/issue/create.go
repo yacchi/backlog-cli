@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -313,9 +312,7 @@ func runCreate(c *cobra.Command, args []string) error {
 
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issue)
+		return cmdutil.OutputJSONFromProfile(issue, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Created issue %s", issue.IssueKey.Value)
 		url := fmt.Sprintf("https://%s/view/%s", profile.Space, issue.IssueKey.Value)

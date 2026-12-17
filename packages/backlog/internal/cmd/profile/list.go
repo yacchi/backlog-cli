@@ -1,13 +1,13 @@
 package profile
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
 	"text/tabwriter"
 
 	"github.com/spf13/cobra"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 )
 
@@ -58,9 +58,7 @@ func runList(cmd *cobra.Command, args []string) error {
 	resolved := cfg.Resolved()
 	profile := resolved.GetProfile(activeProfile)
 	if profile != nil && profile.Output == "json" {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(entries)
+		return cmdutil.OutputJSONFromProfile(entries, profile.JSONFields, profile.JQ, profile.Template)
 	}
 
 	w := tabwriter.NewWriter(os.Stdout, 0, 0, 2, ' ', 0)

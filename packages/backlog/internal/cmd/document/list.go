@@ -1,7 +1,6 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -110,9 +109,7 @@ func runList(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(docs)
+		return cmdutil.OutputJSONFromProfile(docs, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if len(docs) == 0 {
 			fmt.Fprintln(os.Stderr, "No documents found")

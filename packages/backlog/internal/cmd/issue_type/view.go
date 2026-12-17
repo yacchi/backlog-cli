@@ -1,9 +1,7 @@
 package issue_type
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -47,9 +45,7 @@ func runIssueTypeView(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issueType)
+		return cmdutil.OutputJSONFromProfile(issueType, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		// 詳細表示
 		fmt.Printf("%s %s\n", ui.Bold("種別:"), issueType.Name)

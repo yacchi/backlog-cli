@@ -1,12 +1,9 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
-	"github.com/pkg/browser"
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -48,7 +45,7 @@ func runView(c *cobra.Command, args []string) error {
 
 	if viewWeb {
 		url := fmt.Sprintf("https://%s/document/%s", profile.Space, documentID)
-		return browser.OpenURL(url)
+		return cmdutil.OpenWebURL(c.OutOrStdout(), profile, url)
 	}
 
 	doc, err := client.GetDocument(c.Context(), documentID)
@@ -58,9 +55,7 @@ func runView(c *cobra.Command, args []string) error {
 
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(doc)
+		return cmdutil.OutputJSONFromProfile(doc, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if viewMarkdown {
 			fmt.Println(doc.Plain)

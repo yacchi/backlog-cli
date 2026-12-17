@@ -53,6 +53,7 @@ activities API は **日付レンジ引数を持たない**（`minId` / `maxId` 
 ### 出力
 
 - `-o json`: 生 activity を出力。
+- `content.id` は issue / wiki の activity では整数、document の activity では文字列（16 進。例 `"01a1e849bec476a781ba6d226aed0e98"`）で、Backlog が返した形のまま出力する（OpenAPI では型なし、ogen では `jx.Raw`）。table 出力は `content.id` を使わない。
 - table（デフォルト）: `TYPE`(セマンティック名) / `PROJECT`(projectKey) /
   `ISSUE`(`{projectKey}-{key_id}`) / `SUMMARY` / `CREATED`。
 

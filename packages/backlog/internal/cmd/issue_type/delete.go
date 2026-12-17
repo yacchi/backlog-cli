@@ -1,9 +1,7 @@
 package issue_type
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -167,9 +165,7 @@ func runIssueTypeDelete(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(deletedIssueType)
+		return cmdutil.OutputJSONFromProfile(deletedIssueType, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("種別を削除しました: %s (ID: %d)", deletedIssueType.Name, deletedIssueType.ID)
 		return nil

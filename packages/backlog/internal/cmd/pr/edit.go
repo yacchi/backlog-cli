@@ -1,9 +1,7 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -108,9 +106,7 @@ func runEdit(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(pr)
+		return cmdutil.OutputJSONFromProfile(pr, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Pull request updated: #%d %s\n",
 			ui.Green("✓"), pr.Number, pr.Summary)

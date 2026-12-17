@@ -1,9 +1,7 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
@@ -184,9 +182,7 @@ func runCreate(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(pr)
+		return cmdutil.OutputJSONFromProfile(pr, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Pull request created: #%d %s\n",
 			ui.Green("✓"), pr.Number, pr.Summary)

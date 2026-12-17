@@ -394,8 +394,8 @@ components:
       type: object
       properties:
         id:
-          type: integer
           nullable: true
+          description: issue/wiki activities send an integer, document activities a hex string
         key_id:
           type: integer
           nullable: true
@@ -728,7 +728,7 @@ components:
       type: object
       properties:
         id:
-          type: integer
+          description: Backlog sends an integer or a string
         documentId:
           type: string
         statusId:

@@ -1,9 +1,7 @@
 package notification
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strings"
 
 	"github.com/spf13/cobra"
@@ -91,9 +89,7 @@ func runList(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(notifications)
+		return cmdutil.OutputJSONFromProfile(notifications, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		return renderNotificationList(notifications, profile, display)
 	}

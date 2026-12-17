@@ -2,13 +2,16 @@ package api
 
 import (
 	"context"
+	"errors"
 	"io"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"testing"
 
 	internalapi "github.com/yacchi/backlog-cli/packages/backlog/internal/api"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 )
 
 // recordingClient captures what doRequest sends.
@@ -168,6 +171,113 @@ func TestReadOnlyBlocksPositionalMutatingMethods(t *testing.T) {
 			want := "HTTP " + strings.ToUpper(m) + " is not allowed in read-only mode"
 			if err == nil || !strings.Contains(err.Error(), want) {
 				t.Fatalf("error = %v, want it to contain %q", err, want)
+			}
+		})
+	}
+}
+
+// captureWrite runs writeResponse with os.Stdout replaced by a pipe, so the output of w and of
+// cmdutil.OutputJSONFromProfile (which writes to os.Stdout) is returned together.
+func captureWrite(t *testing.T, resp *httpResponse, profile *config.ResolvedProfile, opts responseOptions) (string, error) {
+	t.Helper()
+	r, w, err := os.Pipe()
+	if err != nil {
+		t.Fatalf("pipe: %v", err)
+	}
+	orig := os.Stdout
+	defer func() { os.Stdout = orig }()
+	os.Stdout = w
+
+	out := make(chan string, 1)
+	go func() {
+		b, _ := io.ReadAll(r)
+		out <- string(b)
+	}()
+
+	callErr := writeResponse(os.Stdout, resp, profile, opts)
+	_ = w.Close()
+	text := <-out
+	_ = r.Close()
+	return text, callErr
+}
+
+func TestWriteResponse(t *testing.T) {
+	const invalidRequestBody = `{"errors":[{"message":"Invalid request.","code":7,"moreInfo":"projectId is required"}]}`
+	invalidRequestDetail := internalapi.ErrorDetail{Message: "Invalid request.", Code: 7, MoreInfo: "projectId is required"}
+
+	tests := []struct {
+		name       string
+		resp       *httpResponse
+		profile    *config.ResolvedProfile
+		opts       responseOptions
+		wantOut    string
+		wantStatus int // 0: no error expected
+		wantDetail *internalapi.ErrorDetail
+	}{
+		{
+			name:       "400 JSON with --jq is passed through unfiltered",
+			resp:       &httpResponse{StatusCode: 400, Body: []byte(invalidRequestBody)},
+			profile:    &config.ResolvedProfile{JQ: ".[0].id"},
+			opts:       responseOptions{Endpoint: "/api/v2/issues"},
+			wantOut:    `{"errors":[{"code":7,"message":"Invalid request.","moreInfo":"projectId is required"}]}` + "\n",
+			wantStatus: 400,
+			wantDetail: &invalidRequestDetail,
+		},
+		{
+			name:       "MCP non-JSON 404 emits no download redirect",
+			resp:       &httpResponse{StatusCode: 404, Headers: map[string][]string{"Content-Disposition": {`attachment; filename="x.bin"`}}, Body: []byte("Not Found")},
+			profile:    &config.ResolvedProfile{},
+			opts:       responseOptions{Endpoint: "/api/v2/issues/PROJ-1/attachments/1", MCP: true},
+			wantOut:    "Not Found\n",
+			wantStatus: 404,
+		},
+		{
+			name:       "silent 400 prints nothing but still fails",
+			resp:       &httpResponse{StatusCode: 400, Body: []byte(invalidRequestBody)},
+			profile:    &config.ResolvedProfile{JQ: ".[0].id"},
+			opts:       responseOptions{Endpoint: "/api/v2/issues", Silent: true},
+			wantOut:    "",
+			wantStatus: 400,
+			wantDetail: &invalidRequestDetail,
+		},
+		{
+			name:       "500 with empty body fails with no output",
+			resp:       &httpResponse{StatusCode: 500},
+			profile:    &config.ResolvedProfile{},
+			opts:       responseOptions{Endpoint: "/api/v2/issues"},
+			wantOut:    "",
+			wantStatus: 500,
+		},
+		{
+			name:    "200 JSON with --jq is still filtered",
+			resp:    &httpResponse{StatusCode: 200, Body: []byte(`[{"id":1},{"id":2}]`)},
+			profile: &config.ResolvedProfile{JQ: ".[0].id"},
+			opts:    responseOptions{Endpoint: "/api/v2/issues"},
+			wantOut: "1\n",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			got, err := captureWrite(t, tt.resp, tt.profile, tt.opts)
+			if got != tt.wantOut {
+				t.Fatalf("stdout = %q, want %q", got, tt.wantOut)
+			}
+			if tt.wantStatus == 0 {
+				if err != nil {
+					t.Fatalf("error = %v, want nil", err)
+				}
+				return
+			}
+			var apiErr *internalapi.APIError
+			if !errors.As(err, &apiErr) {
+				t.Fatalf("error = %v (%T), want *api.APIError", err, err)
+			}
+			if apiErr.StatusCode != tt.wantStatus {
+				t.Fatalf("status = %d, want %d", apiErr.StatusCode, tt.wantStatus)
+			}
+			if tt.wantDetail != nil && (len(apiErr.Errors) == 0 || apiErr.Errors[0] != *tt.wantDetail) {
+				t.Fatalf("errors = %+v, want [%+v]", apiErr.Errors, *tt.wantDetail)
 			}
 		})
 	}

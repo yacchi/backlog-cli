@@ -4,6 +4,14 @@ import { fileURLToPath } from "node:url";
 import type { TokenPayload } from "../crypto/jwt.js";
 
 const DEFAULT_TIMEOUT = 30_000;
+const DEFAULT_MAX_BUFFER = 10 * 1024 * 1024;
+
+export function timeoutMessage(timeoutMs: number): string {
+    return `backlog command timed out after ${timeoutMs / 1000}s and was stopped. Narrow the query: fewer projects, a shorter date range, or a smaller -L/--limit.`;
+}
+
+export const OUTPUT_LIMIT_MESSAGE =
+    "backlog command output limit exceeded and the command was stopped. Narrow the query (fewer projects, a shorter date range, a smaller -L/--limit) or select fields with --json <fields> or --jq.";
 
 export interface BacklogToolResult {
     output: string;
@@ -13,9 +21,17 @@ export interface BacklogToolResult {
 export async function executeBacklogCommand(
     args: string,
     token: TokenPayload,
-    options?: { readOnly?: boolean; binPath?: string; additionalEnv?: Record<string, string> },
+    options?: {
+        readOnly?: boolean;
+        binPath?: string;
+        additionalEnv?: Record<string, string>;
+        timeoutMs?: number;
+        maxBufferBytes?: number;
+    },
 ): Promise<BacklogToolResult> {
     const cliPath = options?.binPath ?? resolveDefaultBinPath();
+    const timeoutMs = options?.timeoutMs ?? DEFAULT_TIMEOUT;
+    const maxBufferBytes = options?.maxBufferBytes ?? DEFAULT_MAX_BUFFER;
     const parsedArgs = parseArgs(args);
 
     return new Promise((resolve, reject) => {
@@ -34,20 +50,24 @@ export async function executeBacklogCommand(
                     HOME: "/tmp",
                     PATH: process.env.PATH,
                 },
-                timeout: DEFAULT_TIMEOUT,
-                maxBuffer: 10 * 1024 * 1024,
+                timeout: timeoutMs,
+                maxBuffer: maxBufferBytes,
             },
             (error, stdout, stderr) => {
+                if (error?.code === "ERR_CHILD_PROCESS_STDIO_MAXBUFFER") {
+                    resolve({ output: OUTPUT_LIMIT_MESSAGE, exitCode: 1 });
+                    return;
+                }
+                if (error?.killed) {
+                    resolve({ output: timeoutMessage(timeoutMs), exitCode: 124 });
+                    return;
+                }
                 if (error && !stdout && !stderr) {
                     reject(error);
                     return;
                 }
                 const output = stdout || stderr || "";
-                const exitCode = error?.code
-                    ? typeof error.code === "number"
-                        ? error.code
-                        : 1
-                    : 0;
+                const exitCode = error ? (typeof error.code === "number" ? error.code : 1) : 0;
                 resolve({ output, exitCode });
             },
         );

@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -527,9 +526,7 @@ func printIssueEditResult(cfg *config.Store, issue *backlog.Issue, merged bool) 
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issue)
+		return cmdutil.OutputJSONFromProfile(issue, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if merged {
 			ui.Success("Updated %s (auto-merged)", issue.IssueKey.Value)

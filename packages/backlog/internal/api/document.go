@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/go-faster/jx"
 	ht "github.com/ogen-go/ogen/http"
 
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/gen/backlog"
@@ -85,7 +86,7 @@ type DocumentTree struct {
 
 // DocumentComment はドキュメントコメント
 type DocumentComment struct {
-	ID          int    `json:"id"`
+	ID          string `json:"id"`
 	DocumentID  string `json:"documentId"`
 	StatusID    int    `json:"statusId"`
 	Content     string `json:"content"`
@@ -510,7 +511,7 @@ func (c *Client) GetDocumentComments(ctx context.Context, documentID string) ([]
 	comments := make([]DocumentComment, 0, len(res))
 	for _, cm := range res {
 		c2 := DocumentComment{
-			ID:          cm.ID.Or(0),
+			ID:          rawIDString(cm.ID),
 			DocumentID:  cm.DocumentId.Or(""),
 			StatusID:    cm.StatusId.Or(0),
 			Content:     cm.Content.Value,
@@ -529,6 +530,30 @@ func (c *Client) GetDocumentComments(ctx context.Context, documentID string) ([]
 		comments = append(comments, c2)
 	}
 	return comments, nil
+}
+
+// rawIDString は整数・文字列どちらでも届く ID をテキストにする
+func rawIDString(raw jx.Raw) string {
+	if len(raw) == 0 {
+		return ""
+	}
+	d := jx.DecodeBytes(raw)
+	switch d.Next() {
+	case jx.String:
+		s, err := d.Str()
+		if err != nil {
+			return ""
+		}
+		return s
+	case jx.Number:
+		n, err := d.Num()
+		if err != nil {
+			return ""
+		}
+		return string(n)
+	default:
+		return ""
+	}
 }
 
 // AddDocumentTags はドキュメントにタグを追加する

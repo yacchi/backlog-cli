@@ -1,13 +1,13 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -65,7 +65,7 @@ func runTagAdd(c *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to add tags: %w", err)
 	}
 
-	return outputTags(tags, cfg.CurrentProfile().Output)
+	return outputTags(tags, cfg.CurrentProfile())
 }
 
 func runTagRemove(c *cobra.Command, args []string) error {
@@ -82,15 +82,13 @@ func runTagRemove(c *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to remove tags: %w", err)
 	}
 
-	return outputTags(tags, cfg.CurrentProfile().Output)
+	return outputTags(tags, cfg.CurrentProfile())
 }
 
-func outputTags(tags []api.DocumentTag, outputFmt string) error {
-	switch outputFmt {
+func outputTags(tags []api.DocumentTag, profile *config.ResolvedProfile) error {
+	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(tags)
+		return cmdutil.OutputJSONFromProfile(tags, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		table := ui.NewTable("ID", "NAME")
 		for _, t := range tags {

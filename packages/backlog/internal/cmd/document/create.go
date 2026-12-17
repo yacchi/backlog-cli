@@ -1,9 +1,7 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -109,9 +107,7 @@ func runCreate(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(doc)
+		return cmdutil.OutputJSONFromProfile(doc, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Document created: %s (ID: %s)\n", ui.Green("✓"), doc.Title, doc.ID)
 		url := fmt.Sprintf("https://%s/document/%s", profile.Space, doc.ID)

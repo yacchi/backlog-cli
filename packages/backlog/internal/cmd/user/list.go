@@ -2,7 +2,6 @@ package user
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"sort"
@@ -67,9 +66,7 @@ func runList(cmd *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(users)
+		return cmdutil.OutputJSONFromProfile(users, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if fallback {
 			fmt.Fprintln(os.Stderr, fallbackNote)

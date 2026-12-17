@@ -1,5 +1,5 @@
 export type ErrorKind =
-    | "script_syntax" | "script_cli_limit" | "timeout" | "cli_usage" | "project_required" | "read_only"
+    | "script_syntax" | "script_cli_limit" | "timeout" | "output_limit" | "cli_usage" | "project_required" | "read_only"
     | "auth" | "permission" | "rate_limited" | "not_found" | "invalid_request"
     | "decode_error" | "script_runtime" | "sandbox" | "other";
 
@@ -35,6 +35,7 @@ export const ERROR_KINDS: readonly ErrorKind[] = [
     "script_syntax",
     "script_cli_limit",
     "timeout",
+    "output_limit",
     "cli_usage",
     "project_required",
     "read_only",
@@ -54,6 +55,7 @@ const RULES: readonly Rule[] = [
     { kind: "script_syntax", test: contains("[syntax_error]") },
     { kind: "script_cli_limit", test: contains("CLI call limit exceeded") },
     { kind: "timeout", test: contains("timed out") },
+    { kind: "output_limit", test: contains("output limit exceeded") },
     {
         kind: "cli_usage",
         test: matches(

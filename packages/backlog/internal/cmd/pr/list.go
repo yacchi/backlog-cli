@@ -5,7 +5,6 @@ import (
 	"os"
 	"strings"
 
-	"github.com/pkg/browser"
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -77,7 +76,7 @@ func runList(c *cobra.Command, args []string) error {
 	if listWeb {
 		url := fmt.Sprintf("https://%s/git/%s/%s/pullRequests",
 			profile.Space, projectKey, listRepo)
-		return browser.OpenURL(url)
+		return cmdutil.OpenWebURL(c.OutOrStdout(), profile, url)
 	}
 
 	opts := &api.PRListOptions{

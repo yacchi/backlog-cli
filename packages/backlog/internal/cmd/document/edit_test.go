@@ -10,6 +10,7 @@ import (
 
 	"github.com/spf13/pflag"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 )
 
 const (
@@ -265,7 +266,7 @@ func TestEditPrintResult(t *testing.T) {
 
 	t.Run("text merged", func(t *testing.T) {
 		var out bytes.Buffer
-		if err := editPrintResult(&out, "", "sp.backlog.jp", d, true); err != nil {
+		if err := editPrintResult(&out, &config.ResolvedProfile{Space: "sp.backlog.jp"}, d, true); err != nil {
 			t.Fatal(err)
 		}
 		s := out.String()
@@ -278,7 +279,7 @@ func TestEditPrintResult(t *testing.T) {
 	})
 	t.Run("json", func(t *testing.T) {
 		var out bytes.Buffer
-		if err := editPrintResult(&out, "json", "sp.backlog.jp", d, false); err != nil {
+		if err := editPrintResult(&out, &config.ResolvedProfile{Output: "json", Space: "sp.backlog.jp"}, d, false); err != nil {
 			t.Fatal(err)
 		}
 		var got map[string]any
@@ -287,6 +288,15 @@ func TestEditPrintResult(t *testing.T) {
 		}
 		if got["id"] != "abc123" {
 			t.Fatalf("id = %v", got["id"])
+		}
+	})
+	t.Run("json jq", func(t *testing.T) {
+		var out bytes.Buffer
+		if err := editPrintResult(&out, &config.ResolvedProfile{Output: "json", JQ: ".id", Space: "sp.backlog.jp"}, d, false); err != nil {
+			t.Fatal(err)
+		}
+		if out.String() != "abc123\n" {
+			t.Fatalf("out = %q, want %q", out.String(), "abc123\n")
 		}
 	})
 }
@@ -315,7 +325,7 @@ func TestEditApply_NoChangeNoteBeforeTitleUpdate(t *testing.T) {
 func TestEditPrintResult_NoChange(t *testing.T) {
 	d := &api.UpdatedDocument{ID: "abc123", Title: "Doc", Code: "NO_CHANGE"}
 	var out bytes.Buffer
-	if err := editPrintResult(&out, "", "sp.backlog.jp", d, false); err != nil {
+	if err := editPrintResult(&out, &config.ResolvedProfile{Space: "sp.backlog.jp"}, d, false); err != nil {
 		t.Fatal(err)
 	}
 	s := out.String()
