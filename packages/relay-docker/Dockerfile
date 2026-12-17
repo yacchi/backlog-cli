@@ -61,7 +61,7 @@ RUN deno compile \
 # ENTRYPOINT is node, so CMD carries only the script path.
 FROM gcr.io/distroless/nodejs24-debian12
 # Lambda Web Adapter: makes the same HTTP server runnable as a Lambda container.
-COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.0.1 /lambda-adapter /opt/extensions/lambda-adapter
+COPY --from=public.ecr.aws/awsguru/aws-lambda-adapter:1.1.0 /lambda-adapter /opt/extensions/lambda-adapter
 
 # Link the GHCR package to the backlog-cli repository (appears under the repo's
 # Packages and inherits its permissions). GHCR reads this label on push.

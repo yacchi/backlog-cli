@@ -237,3 +237,55 @@ describe("sandbox client lifecycle", () => {
         expect(meta).not.toHaveProperty("worker_boot_ms");
     });
 });
+
+describe("sandbox client whenReady()", () => {
+    it("shares the warmUp() boot, so only one worker is spawned", async () => {
+        client = await create(writeWorker(okWorkerBody(BOOT_MS_FIELD)));
+
+        client.warmUp();
+        await client.whenReady();
+        const r = await client.execute("print(1)", token, undefined);
+
+        expect(r.result).toBe("hi");
+        expect(infoMessages().filter((m) => m === "Starting sandbox worker")).toHaveLength(1);
+    });
+
+    it("resolves after the worker has started, without spawning again on execute()", async () => {
+        client = await create(writeWorker(okWorkerBody(BOOT_MS_FIELD)));
+
+        await client.whenReady();
+        expect(infoMessages()).toContain("Sandbox worker started");
+
+        const r = await client.execute("print(1)", token, undefined);
+        expect(r.result).toBe("hi");
+        expect(infoMessages().filter((m) => m === "Starting sandbox worker")).toHaveLength(1);
+    });
+
+    it("resolves immediately when the worker is already running", async () => {
+        client = await create(writeWorker(okWorkerBody(BOOT_MS_FIELD)));
+
+        await client.whenReady();
+        await client.whenReady();
+
+        expect(infoMessages().filter((m) => m === "Starting sandbox worker")).toHaveLength(1);
+    });
+
+    it("rejects with the boot error and does not swallow it", async () => {
+        client = await create(writeWorker(FAIL_WORKER_BODY));
+
+        await expect(client.whenReady()).rejects.toThrow(
+            /Sandbox boot failed \(exit code 2\)\.\nboom/,
+        );
+    });
+
+    it("applies no boot deadline, even when bootTimeoutMs is shorter than the boot", async () => {
+        // The boot takes ~1.2 s, longer than the 200 ms request timeout. whenReady() must not
+        // create that timer, so the boot is not killed and the promise still resolves.
+        client = await create(writeWorker(slowWorkerBody(600)), 200);
+
+        await client.whenReady();
+
+        expect(infoMessages()).toContain("Sandbox worker started");
+        expect(errorMessages()).toEqual([]);
+    });
+});

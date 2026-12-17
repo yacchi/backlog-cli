@@ -22,6 +22,12 @@ import {
 import { loadPortalAssets } from "./portal-assets.js";
 import { selectConfigSource, AwsConfigSource } from "./config-source.js";
 import { createUnifiedApp, restoreMcpAuthorization } from "./app.js";
+import {
+  createConfigRefresher,
+  createSnapStartHandler,
+  logSnapStartRestored,
+  type SnapStartHooks,
+} from "./snapstart.js";
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 
@@ -117,15 +123,38 @@ export async function startServer(): Promise<void> {
     ? () => configSource.invalidateCache()
     : undefined;
 
-  const app = await createUnifiedApp({
-    rawConfig,
+  const appOptions = {
     portalAssets,
     binPath: process.env[ENV_VARS.BACKLOG_BIN_PATH],
     createRunScript,
     auditLogGroupName,
     secretName,
     onConfigInvalidate,
-  });
+  };
+
+  // SnapStart の復元後に設定が変わっていれば差し替えるため、アプリを可変スロットに置く。
+  let current = await createUnifiedApp({ ...appOptions, rawConfig });
+
+  const refresher = configSource instanceof AwsConfigSource
+    ? createConfigRefresher({
+      source: configSource,
+      rebuild: async (raw) => {
+        current = await createUnifiedApp({ ...appOptions, rawConfig: raw });
+      },
+    })
+    : null;
+
+  const snapHooks: SnapStartHooks = {
+    beforeCheckpoint: async () => {
+      if (cachedSandbox) {
+        await cachedSandbox.whenReady();
+      }
+    },
+    afterRestore: refresher
+      ? refresher.afterRestore
+      : async () => logSnapStartRestored(false),
+  };
+  const snapHandler = createSnapStartHandler(snapHooks);
 
   // ポートの優先順位: PORT 環境変数（Lambda Web Adapter が設定）> config > 8080。
   const serverConfig = (rawConfig.server ?? {}) as { port?: number };
@@ -149,7 +178,14 @@ export async function startServer(): Promise<void> {
   serve({
     // restoreMcpAuthorization は CloudFront 外では no-op。同一イメージが OAC 配下の
     // Lambda コンテナでも動くよう組み込んでいる。
-    fetch: (request: Request) => app.fetch(restoreMcpAuthorization(request)),
+    fetch: async (request: Request) => {
+      const hook = snapHandler(request);
+      if (hook) {
+        return hook;
+      }
+      await refresher?.beforeRequest();
+      return current.fetch(restoreMcpAuthorization(request));
+    },
     port,
     hostname: host,
   });
