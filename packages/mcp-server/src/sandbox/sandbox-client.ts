@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import { createServer } from "node:http";
 import { resolve, dirname } from "node:path";
@@ -37,6 +38,14 @@ export interface SandboxClient {
     /** Start the worker now in the background. Never throws or rejects; a boot failure is
      *  logged by the boot itself and the next execute() retries the boot. */
     warmUp(): void;
+    /**
+     * ワーカーの起動を完了させて、起動済みになるまで待つ。起動が未開始なら開始し、
+     * 進行中の起動があればそれを共有する（warmUp() の後に呼んでも spawn は 1 回）。
+     * 起動失敗時は起動エラーで reject する（warmUp() と異なりエラーを握りつぶさない）。
+     * 起動期限は設けない（呼び出し元は Lambda 初期化で、自前の 130 秒制限を持つため）。
+     * SnapStart の init で、スナップショット取得前に起動を完了させるために使う。
+     */
+    whenReady(): Promise<void>;
     shutdown(): void;
 }
 
@@ -240,6 +249,9 @@ export async function createSandboxClient(
                     body: JSON.stringify({
                         script,
                         callbackUrl: `http://127.0.0.1:${cbPort}`,
+                        // Python の random の種。worker のインスタンスは毎回同じメモリスナップショットから
+                        // 作られ、SnapStart では worker の状態も実行環境間で共有されるため、Node 側で作る。
+                        seed: randomBytes(32).toString("hex"),
                     }),
                     signal: controller.signal,
                 });
@@ -280,6 +292,10 @@ export async function createSandboxClient(
 
         warmUp() {
             ensureRunning().catch(() => { /* logged by boot; next execute() retries */ });
+        },
+
+        async whenReady() {
+            await ensureRunning();
         },
 
         shutdown() {

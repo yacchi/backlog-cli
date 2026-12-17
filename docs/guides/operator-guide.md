@@ -27,6 +27,33 @@
 事前に、Backlog の「個人設定 → アプリケーション」で OAuth アプリを登録し、Client ID / Client Secret を
 控えておきます。リダイレクト URI は `https://<中継サーバー>/auth/callback` です。
 
+### SnapStart（AWS、任意）
+
+MCP の script ツール（`backlog_query_script` / `backlog_mutate_script`）は、初回の呼び出しで Python の
+sandbox を起動します。SnapStart を使わない場合、Lambda のコールドスタートのたびにこの起動が走るため、
+最初の script 呼び出しに 7〜16 秒ほどかかります。`config.ts` で `snapStart: { enabled: true }` を指定すると、
+sandbox の起動を終えた状態を Lambda SnapStart のスナップショットに保存し、コールドスタートでも
+1 秒ほどで応答します。
+
+既定は無効です。有効にするかどうかは、利用量と費用で決めてください。
+
+| | 無効（既定） | 有効 |
+|---|---|---|
+| メモリ（MCP 有効時） | 1769MB | 1024MB |
+| 固定費 | なし | スナップショットの保管料。1024MB で月 4 ドル前後（us-east-1 の単価での概算）。呼び出しが無い月もかかる |
+| コールドスタートごと | 起動時間分の実行課金 | 復元料（1 回あたり 0.0001 ドル台） |
+| 最初の script 呼び出し | 7〜16 秒 | 1 秒前後 |
+
+- **有効にするとよい組織:** 日常的に script ツールを使い、コールドスタートが日に何十回も起きる組織。
+  月数ドルで、script の待ち時間が大きく減ります。
+- **無効のままでよい組織:** 利用者が少ない、または script ツールをほとんど使わない組織。
+  固定費に見合う効果がありません。
+- **注意:** 有効・無効を切り替えると Function URL が変わります（有効時はエイリアス `live` に付きます）。
+  CloudFront 経由（既定）なら利用者の URL は変わりません。CloudFront を無効にして Function URL を
+  直接配っている場合は、配り直しが必要です。
+
+仕組みは [Remote MCP サーバー](../design/remote-mcp-server.md) の「SnapStart」を参照してください。
+
 設計の詳細:
 
 - [OAuth 中継サーバー](../design/oauth-relay-server.md)

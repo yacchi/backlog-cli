@@ -22,6 +22,7 @@ import { SSMClient, GetParameterCommand } from "@aws-sdk/client-ssm";
 import {
   SecretsManagerClient,
   GetSecretValueCommand,
+  DescribeSecretCommand,
 } from "@aws-sdk/client-secrets-manager";
 
 /**
@@ -42,6 +43,30 @@ export const CONFIG_ENV_VARS = {
 export interface ConfigSource {
   /** raw 設定オブジェクトを読み込む（secrets マージ済み）。 */
   loadRawConfig(): Promise<Record<string, unknown>>;
+}
+
+/**
+ * AWS 上の設定のバージョン識別子。
+ *
+ * - `parameterVersion`: SSM Parameter Store の Parameter.Version
+ * - `secretVersionId`: Secrets Manager の AWSCURRENT バージョン ID（secretName 未設定時は undefined）
+ */
+export interface ConfigVersions {
+  parameterVersion: number;
+  secretVersionId?: string;
+}
+
+/**
+ * 2 つの {@link ConfigVersions} が一致するかを返す。
+ */
+export function sameConfigVersions(
+  a: ConfigVersions,
+  b: ConfigVersions,
+): boolean {
+  return (
+    a.parameterVersion === b.parameterVersion &&
+    a.secretVersionId === b.secretVersionId
+  );
 }
 
 /**
@@ -114,6 +139,7 @@ export class EnvConfigSource implements ConfigSource {
  */
 export class AwsConfigSource implements ConfigSource {
   private cached: Record<string, unknown> | null = null;
+  private cachedVersions: ConfigVersions | null = null;
   private readonly parameterName: string;
   readonly secretName?: string;
 
@@ -124,6 +150,37 @@ export class AwsConfigSource implements ConfigSource {
 
   invalidateCache(): void {
     this.cached = null;
+    this.cachedVersions = null;
+  }
+
+  /**
+   * キャッシュ済みの設定値のバージョン。未読込または invalidateCache() 後は null。
+   */
+  loadedVersions(): ConfigVersions | null {
+    return this.cachedVersions;
+  }
+
+  /**
+   * AWS 上の現在のバージョンを取得する（キャッシュには触れない）。
+   */
+  async fetchVersions(): Promise<ConfigVersions> {
+    const client = new SSMClient({});
+    const response = await client.send(
+      new GetParameterCommand({ Name: this.parameterName }),
+    );
+    const parameterVersion = response.Parameter?.Version;
+    if (parameterVersion === undefined) {
+      throw new Error(`SSM parameter ${this.parameterName} has no Version`);
+    }
+
+    let secretVersionId: string | undefined;
+    if (this.secretName) {
+      secretVersionId = await this.fetchCurrentSecretVersionId(
+        this.secretName,
+      );
+    }
+
+    return { parameterVersion, secretVersionId };
   }
 
   async loadRawConfig(): Promise<Record<string, unknown>> {
@@ -131,17 +188,23 @@ export class AwsConfigSource implements ConfigSource {
       return this.cached;
     }
 
-    const raw = await this.loadParameter();
+    const { raw, parameterVersion } = await this.loadParameter();
+    let secretVersionId: string | undefined;
     if (this.secretName) {
-      const secrets = await this.loadSecrets(this.secretName);
+      const { secrets, versionId } = await this.loadSecrets(this.secretName);
       mergeSecrets(raw, secrets);
+      secretVersionId = versionId;
     }
 
     this.cached = raw;
+    this.cachedVersions = { parameterVersion, secretVersionId };
     return raw;
   }
 
-  private async loadParameter(): Promise<Record<string, unknown>> {
+  private async loadParameter(): Promise<{
+    raw: Record<string, unknown>;
+    parameterVersion: number;
+  }> {
     const client = new SSMClient({});
     const response = await client.send(
       new GetParameterCommand({
@@ -154,10 +217,22 @@ export class AwsConfigSource implements ConfigSource {
         `SSM parameter ${this.parameterName} not found or empty`,
       );
     }
-    return JSON.parse(response.Parameter.Value) as Record<string, unknown>;
+    const parameterVersion = response.Parameter.Version;
+    if (parameterVersion === undefined) {
+      throw new Error(`SSM parameter ${this.parameterName} has no Version`);
+    }
+    return {
+      raw: parseJsonWithoutEcho(
+        response.Parameter.Value,
+        `SSM parameter ${this.parameterName}`,
+      ),
+      parameterVersion,
+    };
   }
 
-  private async loadSecrets(secretName: string): Promise<RelaySecrets> {
+  private async loadSecrets(
+    secretName: string,
+  ): Promise<{ secrets: RelaySecrets; versionId: string }> {
     const client = new SecretsManagerClient({});
     const response = await client.send(
       new GetSecretValueCommand({ SecretId: secretName }),
@@ -165,7 +240,33 @@ export class AwsConfigSource implements ConfigSource {
     if (!response.SecretString) {
       throw new Error(`Secret ${secretName} not found or empty`);
     }
-    return JSON.parse(response.SecretString) as RelaySecrets;
+    if (!response.VersionId) {
+      throw new Error(`Secret ${secretName} has no VersionId`);
+    }
+    return {
+      secrets: parseJsonWithoutEcho(
+        response.SecretString,
+        `Secret ${secretName}`,
+      ) as RelaySecrets,
+      versionId: response.VersionId,
+    };
+  }
+
+  private async fetchCurrentSecretVersionId(
+    secretName: string,
+  ): Promise<string> {
+    const client = new SecretsManagerClient({});
+    const response = await client.send(
+      new DescribeSecretCommand({ SecretId: secretName }),
+    );
+    const stages = response.VersionIdsToStages ?? {};
+    const versionId = Object.keys(stages).find((id) =>
+      stages[id]?.includes("AWSCURRENT"),
+    );
+    if (!versionId) {
+      throw new Error(`Secret ${secretName} has no AWSCURRENT version`);
+    }
+    return versionId;
   }
 }
 
@@ -194,4 +295,19 @@ export function selectConfigSource(
   throw new Error(
     `Either ${CONFIG_ENV_VARS.RELAY_CONFIG} or ${CONFIG_ENV_VARS.CONFIG_PARAMETER_NAME} environment variable is required`,
   );
+}
+
+/**
+ * JSON を解析する。失敗時のエラーには値の断片を含めない
+ * （Node の SyntaxError は入力の一部を引用するため、秘密情報がログに出うる）。
+ */
+function parseJsonWithoutEcho(
+  json: string,
+  label: string,
+): Record<string, unknown> {
+  try {
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    throw new Error(`${label} is not valid JSON`);
+  }
 }

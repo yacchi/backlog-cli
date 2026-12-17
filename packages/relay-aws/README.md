@@ -95,6 +95,8 @@ new RelayStack(app, "BacklogRelay", {
     mcp: { spaces: [{ pattern: "myspace\\.backlog\\.jp", writable: true }] },
     // カスタムドメインを使う場合のみ指定（ACM 証明書は us-east-1、Route53 が必要）。
     cloudFront: { customDomain: { /* domainName, certificateArn, hostedZoneId */ } },
+    // MCP の script ツールの初回待ちを縮める場合のみ（固定費あり。運用者ガイドの「SnapStart」を参照）。
+    // snapStart: { enabled: true },
     image: { source: imageSource, tag: imageTag },
   },
   env: { account: process.env.CDK_DEFAULT_ACCOUNT, region: "ap-northeast-1" },
@@ -123,5 +125,5 @@ semver タグを返します。
 - `RelayStack`, `RelayStackProps` — デプロイ可能なスタック/construct。
 - `resolveLatestImageTag`, `fetchImageTags`, `parseImageRef` — レジストリのタグ解決。
 - `DEFAULT_IMAGE_SOURCE`, `DEFAULT_CACHE_CONFIG` — 既定値。
-- 設定型: `RelayConfig`, `ContainerImageConfig`, `McpConfig`, `CloudFrontConfig`,
+- 設定型: `RelayConfig`, `ContainerImageConfig`, `McpConfig`, `CloudFrontConfig`, `SnapStartConfig`,
   `ParameterStoreValue`, `RelayTenantInput` など。

@@ -65,6 +65,8 @@ export interface RelayStackProps extends cdk.StackProps {
 export class RelayStack extends cdk.Stack {
   public readonly functionUrl: lambda.FunctionUrl;
   public readonly distribution?: cloudfront.Distribution;
+  /** SnapStart 有効時のみ作成される `live` エイリアス（Function URL はこのエイリアスに付与される）。 */
+  public readonly liveAlias?: lambda.Alias;
   private configParameter: ssm.IParameter;
   private relaySecretsSecret?: secretsmanager.Secret;
   private readonly config: RelayConfig;
@@ -72,6 +74,11 @@ export class RelayStack extends cdk.Stack {
 
   private get mcpEnabled(): boolean {
     return this.config.mcp != null && this.config.mcp.spaces.length > 0;
+  }
+
+  /** SnapStart を有効化するか（未指定時は無効）。 */
+  private get snapStartEnabled(): boolean {
+    return this.config.snapStart?.enabled ?? false;
   }
 
   /** SSM パラメータ名（未指定時はデフォルトを使用）。 */
@@ -98,6 +105,9 @@ export class RelayStack extends cdk.Stack {
 
     // Lambda 関数を作成
     this.lambdaFunction = this.createLambdaFunction();
+
+    // SnapStart 有効時のみ `live` エイリアスを作成（Function URL はこのエイリアスに付与）
+    this.liveAlias = this.createLiveAlias();
 
     // Function URL を作成（CloudFront有効時はIAM認証）
     this.functionUrl = this.createFunctionUrl(cloudFrontEnabled);
@@ -285,6 +295,7 @@ export class RelayStack extends cdk.Stack {
    */
   private createLambdaFunction(): lambda.Function {
     const mcpEnabled = this.mcpEnabled;
+    const snapStartEnabled = this.snapStartEnabled;
 
     // Relay secrets の環境変数
     const relaySecretsEnv: Record<string, string> = this.relaySecretsSecret
@@ -335,11 +346,21 @@ export class RelayStack extends cdk.Stack {
       // メモリに比例するため、ちょうど 1 vCPU になる 1769MB にする。本番の計測で初回起動は
       // 1024MB の約 16 秒 → 1769MB の約 7〜8 秒（3008MB でも約 4〜6 秒）。warm の
       // リクエストは I/O 待ちが中心なので、これ以上の CPU は費用に見合わない。
-      memorySize: mcpEnabled ? 1769 : 512,
+      // SnapStart 有効時は、起動済みの sandbox 状態をスナップショットから復元するため
+      // 起動時の CPU 待ちが発生せず、CPU は不要になるので 1024MB にする。
+      memorySize: mcpEnabled ? (snapStartEnabled ? 1024 : 1769) : 512,
       loggingFormat: LoggingFormat.JSON,
       timeout: mcpEnabled
         ? cdk.Duration.seconds(120)
         : cdk.Duration.seconds(10),
+      // SnapStart 有効時のみ公開バージョンで SnapStart を使う。古いバージョンは
+      // 置き換え時に削除し、スナップショットのキャッシュ費用を止める。
+      ...(snapStartEnabled && {
+        snapStart: lambda.SnapStartConf.ON_PUBLISHED_VERSIONS,
+        currentVersionOptions: {
+          removalPolicy: cdk.RemovalPolicy.DESTROY,
+        },
+      }),
       environment: {
         // AwsConfigSource がこれらから SSM / Secrets Manager を読む
         CONFIG_PARAMETER_NAME: this.configParameter.parameterName,
@@ -348,6 +369,12 @@ export class RelayStack extends cdk.Stack {
         AWS_LWA_INVOKE_MODE: "response_stream",
         DEPLOY_VERSION: "2026-06-22-container",
         ...relaySecretsEnv,
+        // SnapStart 有効時のみ設定する。LWA はこれらのパスを、スナップショット取得前（起動完了）と
+        // 復元後（変更された設定の再読み込み）に呼び出す。LWA は外部からのこれらへのリクエストを拒否する。
+        ...(snapStartEnabled && {
+          AWS_LWA_SNAPSTART_BEFORE_CHECKPOINT_PATH: "/_lwa/snapstart/before",
+          AWS_LWA_SNAPSTART_AFTER_RESTORE_PATH: "/_lwa/snapstart/after",
+        }),
       },
       description: mcpEnabled
         ? "Backlog CLI Relay + MCP Server (container)"
@@ -399,12 +426,28 @@ export class RelayStack extends cdk.Stack {
   }
 
   /**
+   * SnapStart 有効時のみ `live` エイリアスを作成する。
+   * 公開バージョン（currentVersion）を指すため、SnapStart の対象になる。
+   */
+  private createLiveAlias(): lambda.Alias | undefined {
+    if (!this.snapStartEnabled) {
+      return undefined;
+    }
+    return new lambda.Alias(this, "LiveAlias", {
+      aliasName: "live",
+      version: this.lambdaFunction.currentVersion,
+    });
+  }
+
+  /**
    * Function URL を作成
    * CloudFront 有効時は IAM 認証を使用し、直接アクセスを防止
    * CloudFront 経由の場合、CORS は CloudFront 側で処理するため不要
+   * SnapStart 有効時は `live` エイリアスに付与する（それ以外は関数に直接付与）
    */
   private createFunctionUrl(useIamAuth: boolean): lambda.FunctionUrl {
-    return this.lambdaFunction.addFunctionUrl({
+    const target: lambda.Alias | lambda.Function = this.liveAlias ?? this.lambdaFunction;
+    return target.addFunctionUrl({
       authType: useIamAuth
         ? lambda.FunctionUrlAuthType.AWS_IAM
         : lambda.FunctionUrlAuthType.NONE,

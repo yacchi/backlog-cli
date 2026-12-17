@@ -455,6 +455,33 @@ worker は起動時に stdout の最初の行へ port 情報を出力します�
   Lambda はリクエストの合間にプロセスを止めるため、起動を始めた時点から壁時計で測ると、再開した瞬間にタイマーが発火して
   正常に起動中の worker を kill してしまうためです（v0.34.0〜v0.36.0 で発生）。リクエストの処理中は止まらないので、待っている間の時間は正しく測れます。
 - 起動タイミング: relay-docker の `createRunScript` は `createSandboxClient(...)` の直後に `warmUp()` を fire-and-forget で呼び出します。サーバーの起動、readiness、`/health` は worker の起動を待ちません。
+- Python の `random` の種: worker は実行ごとに、起動時に作った同じ Pyodide のメモリスナップショットからインスタンスを作ります。そのままでは `random` が毎回同じ値を返すため、client が実行ごとに `randomBytes(32)`（hex）を `seed` として送り、worker はインスタンスを作った直後に `random.seed()` します。`seed` が無い・形式が不正な場合は、worker 側の `crypto.getRandomValues` で補います。`os.urandom` / `secrets` は Deno の乱数をそのまま使います。
+
+#### SnapStart（AWS Lambda、任意）
+
+relay-aws の `snapStart: { enabled: true }` で有効にします（既定は無効。判断の目安は運用者ガイドを参照）。
+有効時の構成と流れは次のとおりです。
+
+- CDK: `SnapStart: PublishedVersions`、エイリアス `live`（Function URL・CloudFront の OAC 権限はエイリアスに付く）、
+  メモリ 1024MB（MCP 有効時）、古い版は置き換え時に削除（`currentVersionOptions.removalPolicy: DESTROY`）。
+- Lambda Web Adapter（1.1.0 以上）が SnapStart の Runtime API を扱い、環境変数で指定したパスへ空の POST を送ります。
+  外部からこれらのパスへのリクエストは LWA が 403 で拒否します。
+  - `AWS_LWA_SNAPSTART_BEFORE_CHECKPOINT_PATH=/_lwa/snapstart/before`: スナップショットの前。sandbox client の
+    `whenReady()` で worker の起動完了を待ちます（期限なし。初期化全体は Lambda が 130 秒で打ち切る）。
+    起動に失敗したら 500 を返し、版の公開を失敗させます。
+  - `AWS_LWA_SNAPSTART_AFTER_RESTORE_PATH=/_lwa/snapstart/after`: 復元の後。`AwsConfigSource.fetchVersions()` で
+    SSM パラメーターの Version と Secret の AWSCURRENT の VersionId を取り、スナップショット時点
+    （`loadedVersions()`）と違えば設定を読み直して app を作り直します。SSM の設定だけを変えても版は増えないため、
+    古いスナップショットの設定はここで追従します。
+- 復元の段階は Lambda が 10 秒で打ち切るため、再読込は 5 秒で待つのをやめて 200 を返します。続きは最初のリクエストが
+  同じ試行の完了を待ちます。失敗した場合も 200 を返し、最初のリクエストで 1 回だけやり直します。
+- 環境変数が無いとき（ローカル、Docker、SnapStart 無効）は、hook も再読込も動きません。
+- ログ（component `snapstart`）:
+  - `SnapStart restored`（meta: `random_probe`, `config_changed`）: 復元ごとに 1 回。`random_probe` は Node の
+    `randomBytes(4)` で、実行環境ごとに値が違うこと（乱数の状態が複製されていないこと）の確認用
+  - `SnapStart config refresh failed` / `SnapStart config refresh timed out`（error）
+  - 復元時間は REPORT の `restoreDurationMs`
+- 本番の実測（1024MB）: 復元 0.66〜0.74 秒、復元後の最初の script 1.1 秒。スナップショット作成時の sandbox 起動 13〜16 秒は、版の公開時にだけかかります。
 
 ## シークレット管理
 

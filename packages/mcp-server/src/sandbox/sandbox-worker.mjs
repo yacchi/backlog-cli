@@ -239,8 +239,24 @@ function ensureParentDir(fs, path) {
     }
 }
 
-async function createInstance(callbackUrl) {
+// Every instance is restored from the same memory snapshot, so Python's random module
+// would start from the same state on every request. Reseed it per instance. The seed
+// comes from the Node parent (fresh per request, and still unique after a Lambda
+// SnapStart restore duplicates this worker's own state); fall back to local entropy.
+const SEED_PATTERN = /^[0-9a-f]{64}$/;
+
+function seedOrLocal(seed) {
+    if (typeof seed === "string" && SEED_PATTERN.test(seed)) return seed;
+    const bytes = crypto.getRandomValues(new Uint8Array(32));
+    return Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function createInstance(callbackUrl, seed) {
     const py = await loadPyodide({ _loadSnapshot: snapshot });
+    // seedOrLocal() returns 64 hex chars only, so the interpolation cannot inject code.
+    await py.runPythonAsync(
+        `import random as _bl_random\n_bl_random.seed(int("${seedOrLocal(seed)}", 16))\ndel _bl_random`,
+    );
     py.registerJsModule("_backlog_bridge", {
         call: async (args) => {
             const res = await fetch(callbackUrl, {
@@ -310,7 +326,7 @@ const server = Deno.serve({ hostname: "127.0.0.1", port: 0 }, async (req) => {
 
     await sem.acquire();
     try {
-        const py = await createInstance(callbackUrl);
+        const py = await createInstance(callbackUrl, body.seed);
         return await executeScript(py, script);
         // Instance goes out of scope here; GC reclaims its WASM memory. It must
         // never serve another request.

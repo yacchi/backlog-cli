@@ -216,6 +216,21 @@ export interface ContainerImageConfig {
 }
 
 /**
+ * Lambda SnapStart configuration (opt-in, default: disabled).
+ *
+ * 有効化すると、公開バージョンに対して SnapStart が有効になり、Function URL は
+ * `live` エイリアスに付与される。そのため Function URL 自体が変わる。
+ * CloudFront 経由のアクセスならオリジンが追従するため影響はないが、生の Function URL を
+ * 利用者に配布しているデプロイでは破壊的変更になる。
+ * また、MCP 有効時のメモリは 1769MB から 1024MB に下がる（SnapStart は起動済みの状態を
+ * 復元するため、起動時の CPU 待ちが不要になるため）。
+ */
+export interface SnapStartConfig {
+  /** SnapStart を有効化するか（省略時は無効）。 */
+  enabled?: boolean;
+}
+
+/**
  * Relay server CDK configuration.
  */
 export interface RelayConfig extends ParameterStoreConfig {
@@ -223,6 +238,8 @@ export interface RelayConfig extends ParameterStoreConfig {
   mcp?: McpConfig;
   /** Container image source/tag (defaults to the published GHCR image). */
   image?: ContainerImageConfig;
+  /** Lambda SnapStart 設定（省略時は無効）。有効化時の注意は {@link SnapStartConfig} を参照。 */
+  snapStart?: SnapStartConfig;
 }
 
 /**

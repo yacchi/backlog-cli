@@ -205,6 +205,35 @@ d("sandbox containment (net-only permissions)", () => {
         expect(check.result?.trim()).toBe('clean {"x": 1} clean');
     });
 
+    // --- random is reseeded per instance (all instances come from one snapshot) ---
+
+    async function runWithSeed(script: string, seed?: string): Promise<{ ok: boolean; result?: string }> {
+        const res = await fetch(`http://127.0.0.1:${sandboxPort}`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ script, callbackUrl: `http://127.0.0.1:${cbPort}`, seed }),
+        });
+        return res.json() as Promise<{ ok: boolean; result?: string }>;
+    }
+
+    it("gives each request a different random state", async () => {
+        const script = "import random\nprint(random.random())";
+        const a = await runWithSeed(script);
+        const b = await runWithSeed(script);
+        expect(a.ok && b.ok).toBe(true);
+        expect(a.result).not.toBe(b.result);
+    });
+
+    it("seeds random from the seed the parent sends", async () => {
+        const script = "import random\nprint(random.random())";
+        const seed = "ab".repeat(32);
+        const a = await runWithSeed(script, seed);
+        const b = await runWithSeed(script, seed);
+        const c = await runWithSeed(script, "cd".repeat(32));
+        expect(a.result).toBe(b.result);
+        expect(c.result).not.toBe(a.result);
+    });
+
     // --- backlog() is a synchronous function ---
 
     async function expectResult(script: string, expected: string): Promise<void> {
