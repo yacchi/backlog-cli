@@ -1,4 +1,5 @@
 import { spawn } from "node:child_process";
+import { randomBytes } from "node:crypto";
 import { createInterface } from "node:readline";
 import { createServer } from "node:http";
 import { resolve, dirname } from "node:path";
@@ -248,6 +249,9 @@ export async function createSandboxClient(
                     body: JSON.stringify({
                         script,
                         callbackUrl: `http://127.0.0.1:${cbPort}`,
+                        // Python の random の種。worker のインスタンスは毎回同じメモリスナップショットから
+                        // 作られ、SnapStart では worker の状態も実行環境間で共有されるため、Node 側で作る。
+                        seed: randomBytes(32).toString("hex"),
                     }),
                     signal: controller.signal,
                 });
