@@ -156,6 +156,36 @@ describe("createConfigRefresher", () => {
     expect(logs.error).toHaveLength(0);
   });
 
+  it("afterRestore returns at the timeout and the first request waits for the same refresh", async () => {
+    const logs = captureLogs();
+    let release: (v: ConfigVersions) => void = () => {};
+    const source = makeSource({
+      fetchVersions: vi.fn(
+        () => new Promise<ConfigVersions>((resolve) => { release = resolve; }),
+      ),
+    });
+    const rebuild = vi.fn(async () => {});
+    const refresher = createConfigRefresher({ source, rebuild, restoreTimeoutMs: 10 });
+
+    await refresher.afterRestore();
+    expect(rebuild).not.toHaveBeenCalled();
+    expect(logs.error).toContainEqual(
+      expect.objectContaining({
+        meta: expect.objectContaining({ message: "SnapStart config refresh timed out" }),
+      }),
+    );
+
+    const request = refresher.beforeRequest();
+    release(V2);
+    await request;
+
+    // タイムアウトした試行を待つだけで、AWS への再試行はしない。
+    expect(source.fetchVersions).toHaveBeenCalledTimes(1);
+    expect(rebuild).toHaveBeenCalledTimes(1);
+    await refresher.beforeRequest();
+    expect(source.fetchVersions).toHaveBeenCalledTimes(1);
+  });
+
   it("afterRestore reloads and rebuilds when the versions changed", async () => {
     const logs = captureLogs();
     const raw = { server: { port: 9000 } };

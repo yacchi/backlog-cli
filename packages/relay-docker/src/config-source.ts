@@ -222,7 +222,10 @@ export class AwsConfigSource implements ConfigSource {
       throw new Error(`SSM parameter ${this.parameterName} has no Version`);
     }
     return {
-      raw: JSON.parse(response.Parameter.Value) as Record<string, unknown>,
+      raw: parseJsonWithoutEcho(
+        response.Parameter.Value,
+        `SSM parameter ${this.parameterName}`,
+      ),
       parameterVersion,
     };
   }
@@ -241,7 +244,10 @@ export class AwsConfigSource implements ConfigSource {
       throw new Error(`Secret ${secretName} has no VersionId`);
     }
     return {
-      secrets: JSON.parse(response.SecretString) as RelaySecrets,
+      secrets: parseJsonWithoutEcho(
+        response.SecretString,
+        `Secret ${secretName}`,
+      ) as RelaySecrets,
       versionId: response.VersionId,
     };
   }
@@ -289,4 +295,19 @@ export function selectConfigSource(
   throw new Error(
     `Either ${CONFIG_ENV_VARS.RELAY_CONFIG} or ${CONFIG_ENV_VARS.CONFIG_PARAMETER_NAME} environment variable is required`,
   );
+}
+
+/**
+ * JSON を解析する。失敗時のエラーには値の断片を含めない
+ * （Node の SyntaxError は入力の一部を引用するため、秘密情報がログに出うる）。
+ */
+function parseJsonWithoutEcho(
+  json: string,
+  label: string,
+): Record<string, unknown> {
+  try {
+    return JSON.parse(json) as Record<string, unknown>;
+  } catch {
+    throw new Error(`${label} is not valid JSON`);
+  }
 }

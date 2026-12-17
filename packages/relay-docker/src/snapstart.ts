@@ -132,11 +132,17 @@ async function runHook(
 export function createConfigRefresher(opts: {
   source: RefreshableConfigSource;
   rebuild: (rawConfig: Record<string, unknown>) => Promise<void>;
+  /**
+   * 復元後の再読込を待つ上限（ミリ秒）。Lambda の Restore 段階は 10 秒で打ち切られるため、
+   * 超えたら待つのをやめて hook を返し、続きは最初のリクエストが待つ。
+   */
+  restoreTimeoutMs?: number;
 }): {
   afterRestore(): Promise<void>;
   beforeRequest(): Promise<void>;
 } {
   const { source, rebuild } = opts;
+  const restoreTimeoutMs = opts.restoreTimeoutMs ?? 5000;
   let pending = false;
   let inFlight: Promise<void> | null = null;
 
@@ -157,10 +163,42 @@ export function createConfigRefresher(opts: {
     async afterRestore(): Promise<void> {
       let configChanged = false;
       let failure: { error: unknown } | null = null;
+      const attempt = refreshIfChanged();
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const timedOut = new Promise<"timeout">((resolve) => {
+        timer = setTimeout(() => resolve("timeout"), restoreTimeoutMs);
+      });
       try {
-        configChanged = await refreshIfChanged();
+        const outcome = await Promise.race([attempt, timedOut]);
+        if (outcome === "timeout") {
+          // 再読込は続けたまま hook を返す。最初のリクエストがこの試行の完了を待つ。
+          logSnapStartRestored(false);
+          pending = true;
+          inFlight = attempt
+            .then(
+              () => undefined,
+              (err: unknown) => {
+                logLine("error", {
+                  message: "SnapStart config refresh failed",
+                  error: errorText(err),
+                });
+              },
+            )
+            .finally(() => {
+              pending = false;
+              inFlight = null;
+            });
+          logLine("error", {
+            message: "SnapStart config refresh timed out",
+            timeout_ms: restoreTimeoutMs,
+          });
+          return;
+        }
+        configChanged = outcome;
       } catch (err) {
         failure = { error: err };
+      } finally {
+        clearTimeout(timer);
       }
 
       logSnapStartRestored(configChanged);
