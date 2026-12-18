@@ -140,3 +140,12 @@
     Note: showing members of your accessible projects (listing all space users requires administrator permission).
     ```
 
+### メンションの自動変換
+
+- 対象: 本文・コメントを投稿するコマンド `issue create`、`issue edit`、`issue comment`、`pr create`、`pr edit`、`pr comment`。
+- 変換ルール: `@<name>` が、課題・PR のプロジェクトメンバーの名前に完全一致し、かつ 1 人に一意に決まる場合のみ `<@U{id}>` に変換します。曖昧（複数一致）な場合や一致しない場合は変換せず、本文をそのまま送信します。
+- 無効化: `--no-mention-convert` を指定すると変換しません。
+- stderr: 変換を行った場合と、変換しなかった候補がある場合に、stderr へ通知を出力します（出力文言は実装に従います）。
+- 対象外: `backlog api` による投稿（POST / PUT / PATCH）は変換しません。コメントは `backlog issue comment <KEY> --body-file <file>` で投稿します。
+- 通知の挙動: 構文 `<@U{id}>` / `<@T{id}>` / `<@project>` を使っても、プロジェクトメンバーでないユーザーには通知されません。平文の `@name` は通知しません。
+

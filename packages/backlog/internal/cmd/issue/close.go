@@ -15,6 +15,10 @@ var closeCmd = &cobra.Command{
 	Short: "Close an issue",
 	Long: `Close an issue by changing its status to "Closed".
 
+An @name in the --comment text that matches exactly one project member is
+converted to a Backlog mention so that the member is notified. Use
+--no-mention-convert to post the comment unchanged.
+
 Examples:
   backlog issue close PROJ-123
   backlog issue close PROJ-123 --resolution 0
@@ -31,6 +35,7 @@ var (
 func init() {
 	closeCmd.Flags().IntVar(&closeResolutionID, "resolution", 0, "Resolution ID")
 	closeCmd.Flags().StringVarP(&closeComment, "comment", "c", "", "Comment to add")
+	addNoMentionConvertFlag(closeCmd)
 }
 
 func runClose(c *cobra.Command, args []string) error {
@@ -80,7 +85,9 @@ func runClose(c *cobra.Command, args []string) error {
 		input.ResolutionID = &closeResolutionID
 	}
 	if closeComment != "" {
-		input.Comment = &closeComment
+		_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+		comment := convertMentions(c, client, projectKey, closeComment)
+		input.Comment = &comment
 	}
 
 	issue, err = client.UpdateIssue(ctx, issueKey, input)

@@ -18,6 +18,10 @@ var commentCmd = &cobra.Command{
 Without the body text supplied through flags, the command will interactively
 prompt for the comment text.
 
+An @name in the text that matches exactly one project member is converted to a
+Backlog mention so that the member is notified. Use --no-mention-convert to post
+the text unchanged.
+
 Examples:
   # Add a comment using --body flag
   backlog issue comment PROJ-123 --body "This is fixed"
@@ -66,6 +70,7 @@ func init() {
 	commentCmd.Flags().BoolVar(&deleteLast, "delete-last", false, "Delete your last comment on the issue")
 	commentCmd.Flags().StringArrayVar(&commentAttachFiles, "attach", nil, "Attach local file(s) by path (can be specified multiple times)")
 	commentCmd.MarkFlagsMutuallyExclusive("edit", "edit-last", "delete-last")
+	addNoMentionConvertFlag(commentCmd)
 }
 
 func runComment(c *cobra.Command, args []string) error {
@@ -127,6 +132,9 @@ func runAddComment(c *cobra.Command, issueKey string) error {
 	if message == "" && len(commentAttachFiles) == 0 {
 		return fmt.Errorf("comment cannot be empty")
 	}
+
+	_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	message = convertMentions(c, client, projectKey, message)
 
 	// 添付ファイルのアップロード
 	attachmentIDs, err := cmdutil.UploadFiles(c.Context(), client, commentAttachFiles)
@@ -219,6 +227,9 @@ func runEditComment(c *cobra.Command, issueKey string) error {
 	if message == "" {
 		return fmt.Errorf("comment cannot be empty")
 	}
+
+	_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	message = convertMentions(c, client, projectKey, message)
 
 	// 変更がない場合はスキップ
 	if message == existingComment.Content {

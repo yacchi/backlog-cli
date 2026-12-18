@@ -29,3 +29,19 @@ When rule is `backlog`, use Backlog native syntax (not discoverable via `--help`
 #image(file.png)  #thumbnail(file.png)
 ```
 
+## Mentions
+
+Mention syntax is the same for both text formatting rules (markdown and backlog).
+
+| Target  | Syntax        | Example       |
+|---------|---------------|---------------|
+| User    | `<@U{id}>`    | `<@U12345>`   |
+| Team    | `<@T{id}>`    | `<@T678>`     |
+| Project | `<@project>`  | `<@project>`  |
+
+- **IDs**: look up user IDs with `backlog api /api/v2/projects/PROJ/users --jq '.[] | {id, userId, name}'`, and team IDs with `backlog api /api/v2/projects/PROJ/teams --jq '.[] | {id, name}'`. Use the numeric `id`.
+- A plain `@name` does **not** notify anyone.
+- A user who is not a member of the project receives no notification, even with `<@U{id}>`.
+- **Auto-conversion**: the CLI commands that post issue and PR text (`issue create`, `issue edit`, `issue comment`, `pr create`, `pr edit`, `pr comment`) convert an `@name` that exactly matches a single member into `<@U{id}>`. Pass `--no-mention-convert` to disable this.
+- **`backlog api` posts are not converted.** Post comments with `backlog issue comment KEY --body-file <file>` rather than `backlog api .../comments`.
+

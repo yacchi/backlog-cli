@@ -2,12 +2,14 @@ package pr
 
 import (
 	"fmt"
+	"os"
 	"strconv"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/mention"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -15,6 +17,8 @@ var commentCmd = &cobra.Command{
 	Use:   "comment <pr-number>",
 	Short: "Add a comment to a pull request",
 	Long: `Add a comment to a pull request.
+
+Mentions: @userId or @name matching exactly one project member is converted to <@U{id}> so Backlog notifies them (disable with --no-mention-convert).
 
 Examples:
   # Add a comment with body
@@ -33,15 +37,17 @@ Examples:
 }
 
 var (
-	commentRepo     string
-	commentBody     string
-	commentBodyFile string
+	commentRepo             string
+	commentBody             string
+	commentBodyFile         string
+	commentNoMentionConvert bool
 )
 
 func init() {
 	commentCmd.Flags().StringVarP(&commentRepo, "repo", "R", "", "Repository name (required)")
 	commentCmd.Flags().StringVarP(&commentBody, "body", "b", "", "Comment body")
 	commentCmd.Flags().StringVarP(&commentBodyFile, "body-file", "F", "", "Read body text from file (use \"-\" to read from standard input)")
+	commentCmd.Flags().BoolVar(&commentNoMentionConvert, "no-mention-convert", false, "Do not convert @userId / @name to Backlog mention syntax <@U{id}>")
 	_ = commentCmd.MarkFlagRequired("repo")
 }
 
@@ -95,6 +101,10 @@ func runComment(c *cobra.Command, args []string) error {
 	)
 	if err != nil {
 		return fmt.Errorf("failed to get comment body: %w", err)
+	}
+
+	if !commentNoMentionConvert {
+		commentBody = mention.Apply(c.Context(), client, projectKey, commentBody, os.Stderr)
 	}
 
 	// コメント追加

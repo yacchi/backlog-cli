@@ -17,7 +17,11 @@ var reopenCmd = &cobra.Command{
 
 Examples:
   backlog issue reopen PROJ-123
-  backlog issue reopen PROJ-123 --comment "Reopening for further investigation"`,
+  backlog issue reopen PROJ-123 --comment "Reopening for further investigation"
+
+An @name in the --comment text that matches exactly one project member is
+converted to a Backlog mention so that the member is notified. Use
+--no-mention-convert to post the comment unchanged.`,
 	Args: cobra.ExactArgs(1),
 	RunE: runReopen,
 }
@@ -26,6 +30,7 @@ var reopenComment string
 
 func init() {
 	reopenCmd.Flags().StringVarP(&reopenComment, "comment", "c", "", "Add a reopening comment")
+	addNoMentionConvertFlag(reopenCmd)
 }
 
 func runReopen(c *cobra.Command, args []string) error {
@@ -37,7 +42,7 @@ func runReopen(c *cobra.Command, args []string) error {
 	}
 
 	// 課題キーの解決
-	issueKey, _ = cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	issueKey, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
 
 	// 現在の課題を取得
 	ctx := c.Context()
@@ -75,7 +80,8 @@ func runReopen(c *cobra.Command, args []string) error {
 	}
 
 	if reopenComment != "" {
-		input.Comment = &reopenComment
+		comment := convertMentions(c, client, projectKey, reopenComment)
+		input.Comment = &comment
 	}
 
 	issue, err = client.UpdateIssue(ctx, issueKey, input)
