@@ -1,9 +1,7 @@
 package watching
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -71,9 +69,7 @@ func runRemove(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(deleted)
+		return cmdutil.OutputJSONFromProfile(deleted, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Removed from watchings: %s\n",
 			ui.Green("✓"), deleted.Issue.IssueKey)

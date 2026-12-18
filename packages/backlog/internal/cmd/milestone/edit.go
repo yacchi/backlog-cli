@@ -1,9 +1,7 @@
 package milestone
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -106,9 +104,7 @@ func runEdit(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(updated)
+		return cmdutil.OutputJSONFromProfile(updated, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Milestone updated: %s (ID: %d)\n",
 			ui.Green("✓"), updated.Name, updated.ID)

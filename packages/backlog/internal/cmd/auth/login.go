@@ -382,6 +382,7 @@ func runOAuthLogin(ctx context.Context, cfg *config.Store) error {
 	fmt.Println("Waiting for authentication... (press Ctrl+C to cancel)")
 
 	if !opts.noBrowser {
+		// outputrule:allow browser-open interactive login prints the URL itself and only warns when the browser cannot open
 		if err := browser.OpenURL(localAuthURL); err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: could not open browser: %v\n", err)
 		}
@@ -577,6 +578,7 @@ func runWebLogin(ctx context.Context, cfg *config.Store) error {
 	fmt.Println("Waiting for authentication... (press Ctrl+C to cancel)")
 
 	if !opts.noBrowser {
+		// outputrule:allow browser-open interactive login prints the URL itself and only warns when the browser cannot open
 		if err := browser.OpenURL(localAuthURL); err != nil {
 			fmt.Fprintf(os.Stderr, "Warning: could not open browser: %v\n", err)
 		}

@@ -1,9 +1,7 @@
 package repo
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -49,9 +47,7 @@ func runView(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(repo)
+		return cmdutil.OutputJSONFromProfile(repo, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		outputRepoDetail(repo)
 		return nil

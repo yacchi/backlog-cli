@@ -879,3 +879,52 @@ describe("MCP transport — resources/read", () => {
         expect(body.error.code).toBe(-32602);
     });
 });
+
+describe("MCP transport — cli-ref failure fallback", () => {
+    const LEAKED = "LEAKED-CLI-REF-OUTPUT";
+    let failRefDir: string;
+    let failRef: string;
+
+    beforeAll(async () => {
+        failRefDir = await mkdtemp(join(tmpdir(), "backlog-cliref-"));
+        failRef = join(failRefDir, "failRef");
+
+        // Fake CLI: prints a marker to stdout and exits non-zero, like a failing cli-ref.
+        const src = [
+            `#!${process.execPath}`,
+            `process.stdout.write("${LEAKED}\\n");`,
+            `process.exitCode = 3;`,
+            ``,
+        ].join("\n");
+
+        await writeFile(failRef, src, { mode: 0o755 });
+        await chmod(failRef, 0o755);
+    });
+
+    afterAll(async () => {
+        await rm(failRefDir, { recursive: true, force: true });
+    });
+
+    it("backlog_help falls back to the static reference when cli-ref exits non-zero", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig(), binPath: failRef });
+        const res = await jsonRpcRequest<ToolCallResult>(app, "tools/call", {
+            name: "backlog_help",
+            arguments: {},
+        });
+        expect(res.result.content[0].text).toContain("Backlog CLI Reference");
+        expect(res.result.content[0].text).toContain("mycompany");
+        expect(res.result.content[0].text).not.toContain(LEAKED);
+        expect(res.result.isError).toBeUndefined();
+    });
+
+    it("prompts/get falls back to the static reference when cli-ref exits non-zero", async () => {
+        await initTestKeys();
+        const app = await createMcpApp({ config: makeConfig(), binPath: failRef });
+        const res = await jsonRpcRequest<PromptsGetResult>(app, "prompts/get", {
+            name: "backlog-cli-reference",
+        });
+        expect(res.result.messages[0].content.text).toContain("Backlog CLI Reference");
+        expect(res.result.messages[0].content.text).not.toContain(LEAKED);
+    });
+});

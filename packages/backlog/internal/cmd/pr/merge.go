@@ -1,9 +1,7 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/AlecAivazis/survey/v2"
@@ -101,9 +99,7 @@ func runMerge(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(merged)
+		return cmdutil.OutputJSONFromProfile(merged, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Pull request merged: #%d %s\n",
 			ui.Green("✓"), merged.Number, merged.Summary)

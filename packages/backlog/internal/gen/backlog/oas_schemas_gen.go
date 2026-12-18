@@ -81,14 +81,15 @@ func (s *Activity) SetCreated(val OptString) {
 
 // Ref: #/components/schemas/ActivityContent
 type ActivityContent struct {
-	ID          OptNilInt    `json:"id"`
+	// Issue/wiki activities send an integer, document activities a hex string.
+	ID          jx.Raw       `json:"id"`
 	KeyID       OptNilInt    `json:"key_id"`
 	Summary     OptNilString `json:"summary"`
 	Description OptNilString `json:"description"`
 }
 
 // GetID returns the value of ID.
-func (s *ActivityContent) GetID() OptNilInt {
+func (s *ActivityContent) GetID() jx.Raw {
 	return s.ID
 }
 
@@ -108,7 +109,7 @@ func (s *ActivityContent) GetDescription() OptNilString {
 }
 
 // SetID sets the value of ID.
-func (s *ActivityContent) SetID(val OptNilInt) {
+func (s *ActivityContent) SetID(val jx.Raw) {
 	s.ID = val
 }
 
@@ -1012,7 +1013,8 @@ func (s *Document) SetUpdated(val OptNilString) {
 
 // Ref: #/components/schemas/DocumentComment
 type DocumentComment struct {
-	ID          OptInt       `json:"id"`
+	// Backlog sends an integer or a string.
+	ID          jx.Raw       `json:"id"`
 	DocumentId  OptString    `json:"documentId"`
 	StatusId    OptInt       `json:"statusId"`
 	Content     OptNilString `json:"content"`
@@ -1025,7 +1027,7 @@ type DocumentComment struct {
 }
 
 // GetID returns the value of ID.
-func (s *DocumentComment) GetID() OptInt {
+func (s *DocumentComment) GetID() jx.Raw {
 	return s.ID
 }
 
@@ -1075,7 +1077,7 @@ func (s *DocumentComment) GetUpdated() OptNilString {
 }
 
 // SetID sets the value of ID.
-func (s *DocumentComment) SetID(val OptInt) {
+func (s *DocumentComment) SetID(val jx.Raw) {
 	s.ID = val
 }
 

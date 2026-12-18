@@ -141,16 +141,7 @@ func renderRelatedIssueList(w io.Writer, related []api.RelatedIssue, profile *co
 }
 
 func outputRelatedIssuesJSON(w io.Writer, related []api.RelatedIssue, profile *config.ResolvedProfile) error {
-	opts := cmdutil.JSONOutputOptions{Pretty: true}
-	if profile.JSONFields != "" {
-		opts.Fields = strings.Split(profile.JSONFields, ",")
-	}
-	if profile.Template != "" {
-		opts.Template = profile.Template
-	} else if profile.JQ != "" {
-		opts.JQFilter = profile.JQ
-	}
-	return cmdutil.OutputJSON(w, related, opts)
+	return cmdutil.OutputJSONFromProfileTo(w, related, profile)
 }
 
 func renderRelatedIssueTable(w io.Writer, related []api.RelatedIssue) {

@@ -14,6 +14,10 @@ const EXAMPLES: Example[] = [
 
     // timeout
     ["Script execution timed out after 30s. Consider reducing the work.", "script_error", "timeout"],
+    ["backlog command timed out after 30s and was stopped. Narrow the query: fewer projects, a shorter date range, or a smaller -L/--limit.", "cli_error", "timeout"],
+
+    // output_limit
+    ["backlog command output limit exceeded and the command was stopped. Narrow the query (fewer projects, a shorter date range, a smaller -L/--limit) or select fields with --json <fields> or --jq.", "cli_error", "output_limit"],
 
     // cli_usage
     ["unknown flag: --x", "cli_error", "cli_usage"],
@@ -76,6 +80,7 @@ const EXAMPLES: Example[] = [
     ["{\"code\":50}", undefined, "other"],
     ["Backlog API error: status 4040", undefined, "other"],
     ["Backlog API error: x (code: 60)", "cli_error", "other"],
+    ["Backlog API error: limit must be a number", "cli_error", "other"],
     ["something odd", "exception", "other"],
     ["something odd", "cli_error", "other"],
     ["something odd", undefined, "other"],

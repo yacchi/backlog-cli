@@ -2,9 +2,7 @@ package issue
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -19,6 +17,10 @@ var commentCmd = &cobra.Command{
 
 Without the body text supplied through flags, the command will interactively
 prompt for the comment text.
+
+An @name in the text that matches exactly one project member is converted to a
+Backlog mention so that the member is notified. Use --no-mention-convert to post
+the text unchanged.
 
 Examples:
   # Add a comment using --body flag
@@ -68,6 +70,7 @@ func init() {
 	commentCmd.Flags().BoolVar(&deleteLast, "delete-last", false, "Delete your last comment on the issue")
 	commentCmd.Flags().StringArrayVar(&commentAttachFiles, "attach", nil, "Attach local file(s) by path (can be specified multiple times)")
 	commentCmd.MarkFlagsMutuallyExclusive("edit", "edit-last", "delete-last")
+	addNoMentionConvertFlag(commentCmd)
 }
 
 func runComment(c *cobra.Command, args []string) error {
@@ -130,6 +133,9 @@ func runAddComment(c *cobra.Command, issueKey string) error {
 		return fmt.Errorf("comment cannot be empty")
 	}
 
+	_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	message = convertMentions(c, client, projectKey, message)
+
 	// 添付ファイルのアップロード
 	attachmentIDs, err := cmdutil.UploadFiles(c.Context(), client, commentAttachFiles)
 	if err != nil {
@@ -144,9 +150,7 @@ func runAddComment(c *cobra.Command, issueKey string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(comment)
+		return cmdutil.OutputJSONFromProfile(comment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Added comment #%d to %s", comment.ID, issueKey)
 		url := fmt.Sprintf("https://%s/view/%s#comment-%d", profile.Space, issueKey, comment.ID)
@@ -224,6 +228,9 @@ func runEditComment(c *cobra.Command, issueKey string) error {
 		return fmt.Errorf("comment cannot be empty")
 	}
 
+	_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+	message = convertMentions(c, client, projectKey, message)
+
 	// 変更がない場合はスキップ
 	if message == existingComment.Content {
 		ui.Warning("No changes made to comment #%d", targetCommentID)
@@ -239,9 +246,7 @@ func runEditComment(c *cobra.Command, issueKey string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(comment)
+		return cmdutil.OutputJSONFromProfile(comment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Updated comment #%d on %s", comment.ID, issueKey)
 		url := fmt.Sprintf("https://%s/view/%s#comment-%d", profile.Space, issueKey, comment.ID)
@@ -326,9 +331,7 @@ func runDeleteLastComment(c *cobra.Command, issueKey string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(deletedComment)
+		return cmdutil.OutputJSONFromProfile(deletedComment, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Deleted comment #%d from %s", comment.ID, issueKey)
 		return nil

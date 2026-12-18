@@ -1,7 +1,6 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -108,9 +107,7 @@ func runClose(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(closed)
+		return cmdutil.OutputJSONFromProfile(closed, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Pull request closed: #%d %s\n",
 			ui.Green("✓"), closed.Number, closed.Summary)

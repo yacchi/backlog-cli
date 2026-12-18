@@ -20,7 +20,7 @@ Triggered automatically by issue key patterns: `[A-Z0-9_]+-[0-9]+` — a project
 - `backlog issue view <key>` — view one issue. `--brief` = quick overview (key, summary, status, assignee, URL); `-c default|N|all` includes comments; `--summary [--summary-with-comments]` = AI summary; `--markdown` converts Backlog notation to GFM. A bare number (`123`) uses the configured project.
 - `backlog issue list` (alias `ls`) — list/filter issues. `-L 0` fetches ALL via auto-pagination. Filters follow gh: `-s open|closed|all`, `-a`/`-A @me`, `-T` type, `-l` category, `-m` milestone, `-S` search, `--mine`, `--count`.
 - `backlog issue create` (alias `new`) — see **Creating an issue** below.
-- `backlog issue comment <key>` — add (`-b` / `-F -` / `--editor`), edit (`--edit-last` / `--edit <id>`), or delete (`--delete-last`) a comment.
+- `backlog issue comment <key>` — add (`-b` / `-F -` / `--editor`), edit (`--edit-last` / `--edit <id>`), or delete (`--delete-last`) a comment. To notify members, see **Mentions** in [references/text-formatting.md](references/text-formatting.md).
 - `backlog issue comment list <key>` — list comments. `-L/--limit` (default 20, 0 = all), `--order asc|desc` (default desc). Supports `--json`/`--jq`.
 - `backlog issue edit <key>` — update fields: `-t`, `-b`, `-a`, `--status` / `--priority` (ID or name), `--due`, `--milestone`, and `--category` / `--add-category` / `--remove-category`. **Patch mode**: `--patch '{"find":"old","replace":"new"}'`, `--append`, `--prepend`, `--safe`. See "Patch Editing" below.
 - `backlog issue close <key>` / `reopen <key>` — change state; `-c` adds a comment, `--resolution` on close.

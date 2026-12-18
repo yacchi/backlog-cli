@@ -2,7 +2,6 @@ package document
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -13,6 +12,7 @@ import (
 	"github.com/spf13/pflag"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -200,11 +200,9 @@ func editApply(ctx context.Context, client editDocumentClient, documentID string
 }
 
 // editPrintResult は更新結果を出力形式に応じて表示する。
-func editPrintResult(out io.Writer, output, space string, doc *api.UpdatedDocument, merged bool) error {
-	if output == "json" {
-		enc := json.NewEncoder(out)
-		enc.SetIndent("", "  ")
-		return enc.Encode(doc)
+func editPrintResult(out io.Writer, profile *config.ResolvedProfile, doc *api.UpdatedDocument, merged bool) error {
+	if profile.Output == "json" {
+		return cmdutil.OutputJSONFromProfileTo(out, doc, profile)
 	}
 	if doc.Code != "" {
 		if _, err := fmt.Fprintf(out, "%s Document not updated (%s): %s (ID: %s)\n", ui.Yellow("!"), doc.Code, doc.Title, doc.ID); err != nil {
@@ -219,7 +217,7 @@ func editPrintResult(out io.Writer, output, space string, doc *api.UpdatedDocume
 			return err
 		}
 	}
-	url := fmt.Sprintf("https://%s/document/%s", space, doc.ID)
+	url := fmt.Sprintf("https://%s/document/%s", profile.Space, doc.ID)
 	_, err := fmt.Fprintf(out, "URL: %s\n", ui.Cyan(url))
 	return err
 }
@@ -286,5 +284,5 @@ func runEdit(c *cobra.Command, args []string) error {
 	}
 
 	profile := cfg.CurrentProfile()
-	return editPrintResult(os.Stdout, profile.Output, profile.Space, doc, merged)
+	return editPrintResult(os.Stdout, profile, doc, merged)
 }

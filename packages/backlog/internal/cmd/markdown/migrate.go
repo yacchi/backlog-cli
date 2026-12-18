@@ -1463,6 +1463,7 @@ func writeWikiMetadata(dir string, wikiID int, name, url, updatedAt string) erro
 		URL:       url,
 		UpdatedAt: updatedAt,
 	}
+	// outputrule:allow json-encode wiki metadata.json file
 	data, err := json.MarshalIndent(meta, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal wiki metadata: %w", err)
@@ -1487,6 +1488,7 @@ func writeIssueTypeMetadata(dir string, issueTypeID int, name, url, updatedAt st
 		URL:       url,
 		UpdatedAt: updatedAt,
 	}
+	// outputrule:allow json-encode issue-type metadata.json file
 	data, err := json.MarshalIndent(meta, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal issue type metadata: %w", err)
@@ -1656,6 +1658,7 @@ func appendMigrateLog(dir string, entry migrateLogEntry) error {
 		return fmt.Errorf("open log file: %w", err)
 	}
 	defer func() { _ = file.Close() }()
+	// outputrule:allow json-encode migration log file
 	enc := json.NewEncoder(file)
 	if err := enc.Encode(entry); err != nil {
 		return fmt.Errorf("write log entry: %w", err)
@@ -1907,6 +1910,7 @@ func ensureMetadata(dir, projectKey, projectName, baseBranch string) error {
 		UpdatedAt:   time.Now().Format(time.RFC3339),
 		BaseBranch:  baseBranch,
 	}
+	// outputrule:allow json-encode migration metadata file
 	encoded, err := json.MarshalIndent(meta, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal metadata: %w", err)
@@ -1928,6 +1932,7 @@ func touchMetadata(dir string) error {
 		return fmt.Errorf("unmarshal metadata: %w", err)
 	}
 	meta.UpdatedAt = time.Now().Format(time.RFC3339)
+	// outputrule:allow json-encode migration metadata file
 	encoded, err := json.MarshalIndent(meta, "", "  ")
 	if err != nil {
 		return fmt.Errorf("marshal metadata: %w", err)
@@ -1952,6 +1957,7 @@ func acquireLock(dir string, force bool) (func() error, error) {
 	}
 
 	info := lockInfo{PID: os.Getpid(), Time: time.Now().Format(time.RFC3339), Cmd: strings.Join(os.Args, " ")}
+	// outputrule:allow json-encode lock file
 	data, _ := json.Marshal(info)
 	_, _ = file.Write(append(data, '\n'))
 	_ = file.Close()
@@ -1966,6 +1972,7 @@ func writeItems(dir string, items []migrateItem) error {
 	if err != nil {
 		return fmt.Errorf("open items file: %w", err)
 	}
+	// outputrule:allow json-encode items.jsonl file
 	enc := json.NewEncoder(file)
 	for _, item := range items {
 		if err := enc.Encode(item); err != nil {

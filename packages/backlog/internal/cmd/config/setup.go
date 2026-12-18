@@ -372,6 +372,7 @@ func runSetupOAuth(ctx context.Context, relayURL, name, space string) (*config.P
 	fmt.Println()
 	fmt.Println("Waiting for authentication... (press Ctrl+C to cancel)")
 
+	// outputrule:allow browser-open interactive setup prints the URL itself and only warns when the browser cannot open
 	if err := browser.OpenURL(landingURL); err != nil {
 		_, _ = fmt.Fprintf(os.Stderr, "Warning: could not open browser: %v\n", err)
 	}

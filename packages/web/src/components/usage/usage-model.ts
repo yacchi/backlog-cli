@@ -64,11 +64,12 @@ export interface UsageReport {
     partial: boolean;
 }
 
-/** Every row of the Labels table of interfaces/error-kind.md (15 kinds plus "unclassified"), copied verbatim. */
+/** Every row of the Labels table of interfaces/error-kind.md (16 kinds plus "unclassified"), copied verbatim. */
 export const ERROR_KIND_LABELS: Readonly<Record<string, string>> = {
     script_syntax: "スクリプト構文エラー",
     script_cli_limit: "スクリプトの CLI 呼び出し上限",
     timeout: "タイムアウト",
+    output_limit: "出力サイズ超過",
     cli_usage: "CLI の引数・フラグ誤り",
     project_required: "プロジェクト未指定",
     read_only: "読み取り専用モードでの書き込み",

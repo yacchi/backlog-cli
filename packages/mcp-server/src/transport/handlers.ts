@@ -738,6 +738,9 @@ export function createTransportHandlers(
                         effectiveToken,
                         { readOnly: true, binPath: options?.binPath },
                     );
+                    if (cliRef.exitCode !== 0) {
+                        throw new Error(cliRef.output);
+                    }
                     const full = buildCliReferencePrompt(effectiveToken.space, cliRef.output);
                     let text = full;
                     if (command) {
@@ -927,7 +930,9 @@ export function createTransportHandlers(
                 token,
                 { readOnly: true, binPath: options?.binPath },
             );
-            cliRefOutput = cliRef.output;
+            if (cliRef.exitCode === 0) {
+                cliRefOutput = cliRef.output;
+            }
         } catch {
             // fall through to static-only prompt
         }

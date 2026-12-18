@@ -11,6 +11,7 @@ import (
 	"text/template"
 
 	"github.com/cli/go-gh/v2/pkg/jq"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -156,22 +157,32 @@ func AvailableIssueFields() []string {
 	}
 }
 
-// OutputJSONToStdout is a convenience function that outputs to stdout.
-func OutputJSONToStdout(data any, opts JSONOutputOptions) error {
-	return OutputJSON(os.Stdout, data, opts)
-}
-
-// OutputJSONFromProfile outputs JSON using profile settings for fields and jq filter.
-// This is a convenience function that extracts JSONFields, JQ, and Template from the profile.
-func OutputJSONFromProfile(data any, jsonFields, jqFilter string, templateStr ...string) error {
+// profileJSONOptions builds the JSON output options shared by the profile-based helpers.
+// A non-empty template takes precedence over the jq filter.
+func profileJSONOptions(jsonFields, jqFilter, templateStr string) JSONOutputOptions {
 	opts := JSONOutputOptions{Pretty: true}
 	if jsonFields != "" {
 		opts.Fields = strings.Split(jsonFields, ",")
 	}
-	if len(templateStr) > 0 && templateStr[0] != "" {
-		opts.Template = templateStr[0]
-	} else if jqFilter != "" {
+	if templateStr != "" {
+		opts.Template = templateStr
+	} else {
 		opts.JQFilter = jqFilter
 	}
-	return OutputJSONToStdout(data, opts)
+	return opts
+}
+
+// OutputJSONFromProfile outputs JSON to stdout using profile settings for fields, jq filter and template.
+// Callers pass profile.JSONFields, profile.JQ and profile.Template.
+func OutputJSONFromProfile(data any, jsonFields, jqFilter, templateStr string) error {
+	return OutputJSON(os.Stdout, data, profileJSONOptions(jsonFields, jqFilter, templateStr))
+}
+
+// OutputJSONFromProfileTo outputs JSON to w using the JSON settings of profile.
+// A nil profile means no fields, no jq filter and no template.
+func OutputJSONFromProfileTo(w io.Writer, data any, profile *config.ResolvedProfile) error {
+	if profile == nil {
+		return OutputJSON(w, data, profileJSONOptions("", "", ""))
+	}
+	return OutputJSON(w, data, profileJSONOptions(profile.JSONFields, profile.JQ, profile.Template))
 }

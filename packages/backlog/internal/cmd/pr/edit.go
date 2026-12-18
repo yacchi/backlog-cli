@@ -1,7 +1,6 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"strconv"
@@ -9,6 +8,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/mention"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -16,6 +16,8 @@ var editCmd = &cobra.Command{
 	Use:   "edit <number>",
 	Short: "Edit a pull request",
 	Long: `Edit an existing pull request.
+
+Mentions: @userId or @name matching exactly one project member is converted to <@U{id}> so Backlog notifies them (disable with --no-mention-convert).
 
 Examples:
   backlog pr edit 123 --repo myrepo --title "New title"
@@ -28,12 +30,13 @@ Examples:
 }
 
 var (
-	editRepo     string
-	editTitle    string
-	editBody     string
-	editBodyFile string
-	editAssignee string
-	editIssueID  int
+	editRepo             string
+	editTitle            string
+	editBody             string
+	editBodyFile         string
+	editAssignee         string
+	editIssueID          int
+	editNoMentionConvert bool
 )
 
 func init() {
@@ -43,6 +46,7 @@ func init() {
 	editCmd.Flags().StringVarP(&editBodyFile, "body-file", "F", "", "Read body text from file (use \"-\" to read from standard input)")
 	editCmd.Flags().StringVar(&editAssignee, "assignee", "", "Assignee (user ID, userId, display name, or @me)")
 	editCmd.Flags().IntVar(&editIssueID, "issue", 0, "Related issue ID")
+	editCmd.Flags().BoolVar(&editNoMentionConvert, "no-mention-convert", false, "Do not convert @userId / @name to Backlog mention syntax <@U{id}>")
 	_ = editCmd.MarkFlagRequired("repo")
 }
 
@@ -78,6 +82,9 @@ func runEdit(c *cobra.Command, args []string) error {
 			return fmt.Errorf("failed to read body: %w", err)
 		}
 		if body != "" {
+			if !editNoMentionConvert {
+				body = mention.Apply(c.Context(), client, projectKey, body, os.Stderr)
+			}
 			input.Description = &body
 			hasChanges = true
 		}
@@ -108,9 +115,7 @@ func runEdit(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(pr)
+		return cmdutil.OutputJSONFromProfile(pr, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Pull request updated: #%d %s\n",
 			ui.Green("✓"), pr.Number, pr.Summary)

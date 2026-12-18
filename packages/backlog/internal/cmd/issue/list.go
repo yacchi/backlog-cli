@@ -7,7 +7,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/pkg/browser"
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -309,7 +308,7 @@ func runList(c *cobra.Command, args []string) error {
 			// 横断/複数指定はスペース全体の検索画面を開く
 			url = fmt.Sprintf("https://%s/find", profile.Space)
 		}
-		return browser.OpenURL(url)
+		return cmdutil.OpenWebURL(c.OutOrStdout(), profile, url)
 	}
 
 	// プロジェクト固有フィルタが単一プロジェクトを要求することを保証する

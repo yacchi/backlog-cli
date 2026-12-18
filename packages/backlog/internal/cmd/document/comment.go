@@ -1,7 +1,6 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -47,9 +46,7 @@ func runCommentList(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(comments)
+		return cmdutil.OutputJSONFromProfile(comments, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if len(comments) == 0 {
 			fmt.Fprintln(os.Stderr, "No comments found")
@@ -73,7 +70,7 @@ func outputCommentTable(comments []api.DocumentComment) {
 			created = cm.Created[:10]
 		}
 		table.AddRow(
-			fmt.Sprintf("%d", cm.ID),
+			cm.ID,
 			cm.CreatedUser.Name,
 			plain,
 			created,

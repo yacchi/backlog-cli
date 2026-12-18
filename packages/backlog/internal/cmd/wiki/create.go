@@ -1,9 +1,7 @@
 package wiki
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -125,9 +123,7 @@ func runCreate(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(wiki)
+		return cmdutil.OutputJSONFromProfile(wiki, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Wiki page created: %s (ID: %d)\n",
 			ui.Green("✓"), wiki.Name, wiki.ID)

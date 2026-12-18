@@ -549,18 +549,19 @@ All text tests are case-insensitive. `code N` = `/"code"\s*:\s*N(?!\d)/` or `/\(
 | 1 | `script_syntax` | contains `[syntax_error]` |
 | 2 | `script_cli_limit` | contains `CLI call limit exceeded` |
 | 3 | `timeout` | contains `timed out` |
-| 4 | `cli_usage` | `/unknown (shorthand )?flag/`, `/unknown command/`, `/accepts (\d+\|between \d+ and \d+) arg\(s\)/`, `/requires at (least\|most) \d+ arg\(s\)/`, `/invalid argument .* for .*flag/`, `/required flag\(s\)/` |
-| 5 | `project_required` | contains `project is required` |
-| 6 | `read_only` | contains `not allowed in read-only mode` |
-| 7 | `auth` | `code 11` or `status 401` |
-| 8 | `permission` | `code 4`, `code 5` or `status 403` |
-| 9 | `rate_limited` | `code 13` or `status 429` |
-| 10 | `not_found` | `code 6`, `status 404`, or the words `not found` (`/\bnot found\b/`) |
-| 11 | `invalid_request` | `code 7` or `status 400` |
-| 12 | `decode_error` | contains `decode response` |
-| 13 | `script_runtime` | contains `[runtime_error]`, `[import_error]` or `[permission_error]`, or category `script_error` |
-| 14 | `sandbox` | category `sandbox_unavailable` or `sandbox_error` |
-| 15 | `other` | anything else (including category `exception` / `cli_error` with no text match) |
+| 4 | `output_limit` | contains `output limit exceeded` |
+| 5 | `cli_usage` | `/unknown (shorthand )?flag/`, `/unknown command/`, `/accepts (\d+\|between \d+ and \d+) arg\(s\)/`, `/requires at (least\|most) \d+ arg\(s\)/`, `/invalid argument .* for .*flag/`, `/required flag\(s\)/` |
+| 6 | `project_required` | contains `project is required` |
+| 7 | `read_only` | contains `not allowed in read-only mode` |
+| 8 | `auth` | `code 11` or `status 401` |
+| 9 | `permission` | `code 4`, `code 5` or `status 403` |
+| 10 | `rate_limited` | `code 13` or `status 429` |
+| 11 | `not_found` | `code 6`, `status 404`, or the words `not found` (`/\bnot found\b/`) |
+| 12 | `invalid_request` | `code 7` or `status 400` |
+| 13 | `decode_error` | contains `decode response` |
+| 14 | `script_runtime` | contains `[runtime_error]`, `[import_error]` or `[permission_error]`, or category `script_error` |
+| 15 | `sandbox` | category `sandbox_unavailable` or `sandbox_error` |
+| 16 | `other` | anything else (including category `exception` / `cli_error` with no text match) |
 
 `[permission_error]` is a Python PermissionError inside the sandbox, not a Backlog permission error: it must
 never be classified `permission` (no rule matches the bare word "permission"). In the table, `\|` is the regex
@@ -573,6 +574,7 @@ alternation `|`, escaped only for Markdown.
 | `script_syntax` | スクリプト構文エラー |
 | `script_cli_limit` | スクリプトの CLI 呼び出し上限 |
 | `timeout` | タイムアウト |
+| `output_limit` | 出力サイズ超過 |
 | `cli_usage` | CLI の引数・フラグ誤り |
 | `project_required` | プロジェクト未指定 |
 | `read_only` | 読み取り専用モードでの書き込み |
@@ -586,6 +588,14 @@ alternation `|`, escaped only for Markdown.
 | `sandbox` | サンドボックス障害 |
 | `other` | その他 |
 | `unclassified` | 未分類（error_kind 導入前のログ） |
+
+### CLI 実行のタイムアウトと出力上限
+
+- `executeBacklogCommand`（`packages/mcp-server/src/tools/backlog.ts`）は CLI を 30 秒（`timeoutMs`）、stdout/stderr 合計 10 MiB（`maxBufferBytes`）で実行する。
+- 出力上限超過: 出力 `backlog command output limit exceeded and the command was stopped. Narrow the query (fewer projects, a shorter date range, a smaller -L/--limit) or select fields with --json <fields> or --jq.`、終了コード 1。→ `output_limit`
+- タイムアウト: 出力 `backlog command timed out after 30s and was stopped. Narrow the query: fewer projects, a shorter date range, or a smaller -L/--limit.`、終了コード 124。→ `timeout`
+- どちらも途中までの出力は捨てる。判定順は maxBuffer、タイムアウト、出力なしのエラー（reject）、それ以外（`error.code` が数値ならそれ、数値でなければ 1、エラーなしなら 0）。
+- `backlog_query` / `backlog_mutate` は category `cli_error`、メッセージを `error` に記録する（`exception` ではない）。sandbox ブリッジは `{ error: output }` を返し、`cli-ref` の呼び出し側は非 0 の終了コードを失敗として静的リファレンスにフォールバックする。
 
 ### 利用状況エンドポイント
 

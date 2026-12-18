@@ -1,7 +1,6 @@
 package space
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -36,7 +35,7 @@ func init() {
 func runSpaceAttachmentUpload(c *cobra.Command, args []string) error {
 	filePath := args[0]
 
-	client, _, err := cmdutil.GetAPIClient(c)
+	client, cfg, err := cmdutil.GetAPIClient(c)
 	if err != nil {
 		return err
 	}
@@ -52,7 +51,6 @@ func runSpaceAttachmentUpload(c *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to upload attachment: %w", err)
 	}
 
-	enc := json.NewEncoder(os.Stdout)
-	enc.SetIndent("", "  ")
-	return enc.Encode(up)
+	profile := cfg.CurrentProfile()
+	return cmdutil.OutputJSONFromProfile(up, profile.JSONFields, profile.JQ, profile.Template)
 }

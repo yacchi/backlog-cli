@@ -1,9 +1,7 @@
 package category
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -49,9 +47,7 @@ func runCreate(cmd *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(category)
+		return cmdutil.OutputJSONFromProfile(category, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("Created category: %s (ID: %d)\n", category.Name.Value, category.ID.Value)
 		return nil

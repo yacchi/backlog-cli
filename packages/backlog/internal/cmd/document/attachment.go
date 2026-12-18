@@ -8,7 +8,6 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
-	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -120,16 +119,7 @@ func runAttachmentUpload(c *cobra.Command, args []string) error {
 	results, failed := attachmentUploadFiles(c.Context(), client, args[0], args[1:], out, c.ErrOrStderr(), jsonMode)
 
 	if jsonMode {
-		opts := cmdutil.JSONOutputOptions{Pretty: true}
-		if profile.JSONFields != "" {
-			opts.Fields = strings.Split(profile.JSONFields, ",")
-		}
-		if profile.Template != "" {
-			opts.Template = profile.Template
-		} else if profile.JQ != "" {
-			opts.JQFilter = profile.JQ
-		}
-		if err := cmdutil.OutputJSON(out, results, opts); err != nil {
+		if err := cmdutil.OutputJSONFromProfileTo(out, results, profile); err != nil {
 			return err
 		}
 	}

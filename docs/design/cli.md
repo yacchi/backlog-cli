@@ -48,6 +48,14 @@
 
 - `packages/backlog/internal/ui/*`: テーブル描画・色・プロンプト
 - `packages/backlog/internal/cmdutil/*`: 出力形式（table/json/テンプレート）、Markdown view/render など
+- JSON 出力の規則: `internal/cmd` 配下のコマンドは、ユーザー向け JSON を `cmdutil.OutputJSONFromProfile`（stdout）または `cmdutil.OutputJSONFromProfileTo`（writer と profile を渡す）だけで出力する。これにより `--json <fields>` / `--jq` / `--format` が効く。オプションは 1 つの共通ヘルパーで組み立てる（`Pretty: true`、fields はカンマ分割、template があれば jq より優先）。`OutputJSONToStdout` は廃止。`cmdutil.OutputJSON` は internal/cmd から直接呼ばない。
+- ブラウザ起動は `cmdutil.OpenWebURL(w, profile, url)` だけで行う。MCP モード（`BACKLOG_MCP_MODE=1`）ではブラウザを起動せず URL を出力する（既定は `url` + 改行、`--json=url` なら `{"url": ...}`、`--jq .url` なら URL 文字列）。MCP モード以外は従来どおりブラウザを開き、何も書かない。
+- ガードテスト `TestOutputRules`（`internal/cmd/outputrule_test.go`）: `internal/cmd` を再帰的に走査し（`*_test.go` と `testdata` は除く）、ディレクトリ単位（直下のファイルは `root`）とファイル単位のサブテスト `TestOutputRules/<dir>/<file>.go` で検査する。ルールは `json-encode`（`encoding/json` の `NewEncoder` / `Marshal` / `MarshalIndent`）、`json-output-opts`（`cmdutil.OutputJSON` / `OutputJSONToStdout`）、`browser-open`（`github.com/pkg/browser` の全セレクタ）。import の別名も解決する。新しいコマンドやディレクトリも自動で対象になる。
+- 例外マーカー: `// outputrule:allow <rule-id> <理由>` を該当行または直前の行に書くと、その規則の違反だけを抑止する。理由は必須。理由なし・未知の規則 ID・何も抑止していないマーカーはテストが失敗する。用途はコマンドのユーザー向け JSON ではない出力（ファイル出力、`__download` リダイレクトなどの MCP プロトコルメッセージ、API の生パススルー）と、URL を自分で表示してからブラウザ起動を試みる login/setup 系のフローに限る。
+  ```go
+  // outputrule:allow json-encode writes items.jsonl, not command output
+  enc := json.NewEncoder(file)
+  ```
 
 ## 認証UI（SPA）
 
@@ -106,6 +114,12 @@
   - `conflicting HTTP methods: <POSITIONAL> (argument) and <FLAG> (-X)`
   - `missing endpoint after method <METHOD>`
 - 読み取り専用モードの制限は、METHOD をどの方法で指定しても `api.ReadOnlyTransport` が適用します（`HTTP <METHOD> is not allowed in read-only mode`）。
+- ステータス 400 以上のレスポンス:
+  - `-i` のステータス行とヘッダーは従来どおり出力する。
+  - `--json` / `--jq` / `--format` は適用せず、MCP のダウンロードリダイレクト（`__download`）も出さない。
+  - `--silent` でなければ本文をそのまま stdout に出す（JSON はパススルー形式、JSON 以外は生の本文 + 改行）。
+  - `api.CheckResponse` が作る `*api.APIError` を返すので、`HandleError` が `API error (<status>): <message>[: <moreInfo>]` を stderr に出し、終了コードは 401/403 が 2、404 が 3、それ以外が 1。`--silent` でもエラーは返す。
+- 400 未満は従来どおり（`--json` / `--jq` / `--format` 指定時は `cmdutil.OutputJSONFromProfile`）。
 
 ### `user list` のフォールバック
 
@@ -125,4 +139,13 @@
     ```
     Note: showing members of your accessible projects (listing all space users requires administrator permission).
     ```
+
+### メンションの自動変換
+
+- 対象: 本文・コメントを投稿するコマンド `issue create`、`issue edit`、`issue comment`、`pr create`、`pr edit`、`pr comment`。
+- 変換ルール: `@<name>` が、課題・PR のプロジェクトメンバーの名前に完全一致し、かつ 1 人に一意に決まる場合のみ `<@U{id}>` に変換します。曖昧（複数一致）な場合や一致しない場合は変換せず、本文をそのまま送信します。
+- 無効化: `--no-mention-convert` を指定すると変換しません。
+- stderr: 変換を行った場合と、変換しなかった候補がある場合に、stderr へ通知を出力します（出力文言は実装に従います）。
+- 対象外: `backlog api` による投稿（POST / PUT / PATCH）は変換しません。コメントは `backlog issue comment <KEY> --body-file <file>` で投稿します。
+- 通知の挙動: 構文 `<@U{id}>` / `<@T{id}>` / `<@project>` を使っても、プロジェクトメンバーでないユーザーには通知されません。平文の `@name` は通知しません。
 

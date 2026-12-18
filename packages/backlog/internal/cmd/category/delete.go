@@ -1,9 +1,7 @@
 package category
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -49,9 +47,7 @@ func runDelete(cmd *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(deletedCategory)
+		return cmdutil.OutputJSONFromProfile(deletedCategory, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("Deleted category: %s (ID: %d)\n", deletedCategory.Name.Value, deletedCategory.ID.Value)
 		return nil

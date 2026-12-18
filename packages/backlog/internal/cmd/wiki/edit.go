@@ -2,7 +2,6 @@ package wiki
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -194,9 +193,7 @@ func runEditPatch(ctx context.Context, client *api.Client, profile *config.Resol
 func printEditResult(profile *config.ResolvedProfile, wiki *api.Wiki, merged bool) error {
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(wiki)
+		return cmdutil.OutputJSONFromProfile(wiki, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if merged {
 			fmt.Printf("%s Wiki page updated (auto-merged): %s (ID: %d)\n",

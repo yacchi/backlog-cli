@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -26,6 +25,10 @@ var createCmd = &cobra.Command{
 Without the title or body text supplied through flags, the command will
 interactively prompt for the required information. When standard input is
 not a terminal, provide --title, --type, and --priority.
+
+An @name in the body that matches exactly one project member is converted to a
+Backlog mention so that the member is notified. Use --no-mention-convert to post
+the body unchanged.
 
 Backlog issues can be nested up to three levels: parent -> child ->
 grandchild ("孫課題"). Whether the third (grandchild) level is allowed
@@ -103,6 +106,7 @@ func init() {
 	createCmd.Flags().StringVar(&createCategories, "category", "", "Category IDs or names (comma-separated)")
 	createCmd.Flags().StringVar(&createParent, "parent", "", "Parent issue ID or key (e.g. PROJ-123 or 12345) to create this issue as a child (or grandchild) of")
 	createCmd.Flags().StringArrayVar(&createAttachFiles, "attach", nil, "Attach local file(s) by path (can be specified multiple times)")
+	addNoMentionConvertFlag(createCmd)
 }
 
 func runCreate(c *cobra.Command, args []string) error {
@@ -257,6 +261,7 @@ func runCreate(c *cobra.Command, args []string) error {
 	if err != nil {
 		return fmt.Errorf("failed to get body: %w", err)
 	}
+	input.Description = convertMentions(c, client, projectKey, input.Description)
 
 	// 期限
 	if createDueDate != "" {
@@ -313,9 +318,7 @@ func runCreate(c *cobra.Command, args []string) error {
 
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issue)
+		return cmdutil.OutputJSONFromProfile(issue, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Created issue %s", issue.IssueKey.Value)
 		url := fmt.Sprintf("https://%s/view/%s", profile.Space, issue.IssueKey.Value)

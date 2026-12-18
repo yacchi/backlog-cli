@@ -1,9 +1,7 @@
 package issue_type
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -163,9 +161,7 @@ func runIssueTypeEdit(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(updatedIssueType)
+		return cmdutil.OutputJSONFromProfile(updatedIssueType, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("種別を更新しました: %s (ID: %d)", updatedIssueType.Name, updatedIssueType.ID)
 		return nil

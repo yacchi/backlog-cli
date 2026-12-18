@@ -1,7 +1,6 @@
 package pr
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"strings"
@@ -10,6 +9,7 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/mention"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -17,6 +17,8 @@ var createCmd = &cobra.Command{
 	Use:   "create",
 	Short: "Create a pull request",
 	Long: `Create a new pull request.
+
+Mentions: @userId or @name matching exactly one project member is converted to <@U{id}> so Backlog notifies them (disable with --no-mention-convert).
 
 Examples:
   # Create a PR with all options
@@ -37,15 +39,16 @@ Examples:
 }
 
 var (
-	createRepo      string
-	createBase      string
-	createHead      string
-	createTitle     string
-	createBody      string
-	createBodyFile  string
-	createIssueID   int
-	createAssignee  string
-	createReviewers string
+	createRepo             string
+	createBase             string
+	createHead             string
+	createTitle            string
+	createBody             string
+	createBodyFile         string
+	createIssueID          int
+	createAssignee         string
+	createReviewers        string
+	createNoMentionConvert bool
 )
 
 func init() {
@@ -58,6 +61,7 @@ func init() {
 	createCmd.Flags().IntVar(&createIssueID, "issue", 0, "Related issue ID")
 	createCmd.Flags().StringVar(&createAssignee, "assignee", "", "Assignee (user ID, userId, display name, or @me)")
 	createCmd.Flags().StringVar(&createReviewers, "reviewer", "", "Reviewer IDs, userIds, or display names (comma-separated)")
+	createCmd.Flags().BoolVar(&createNoMentionConvert, "no-mention-convert", false, "Do not convert @userId / @name to Backlog mention syntax <@U{id}>")
 	_ = createCmd.MarkFlagRequired("repo")
 }
 
@@ -148,6 +152,10 @@ func runCreate(c *cobra.Command, args []string) error {
 		return fmt.Errorf("failed to get body: %w", err)
 	}
 
+	if !createNoMentionConvert {
+		createBody = mention.Apply(c.Context(), client, projectKey, createBody, os.Stderr)
+	}
+
 	// レビュアーID解析
 	var reviewerIDs []int
 	if createReviewers != "" {
@@ -184,9 +192,7 @@ func runCreate(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(pr)
+		return cmdutil.OutputJSONFromProfile(pr, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Pull request created: #%d %s\n",
 			ui.Green("✓"), pr.Number, pr.Summary)

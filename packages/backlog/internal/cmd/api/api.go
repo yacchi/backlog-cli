@@ -15,7 +15,9 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	internalapi "github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 	"golang.org/x/term"
 )
 
@@ -214,6 +216,7 @@ func runAPI(cmd *cobra.Command, args []string) error {
 				APIPath:  apiPath,
 				Filename: filenameFromPath(apiPath),
 			}
+			// outputrule:allow json-encode MCP __download redirect protocol message, not command output
 			return json.NewEncoder(os.Stdout).Encode(meta)
 		}
 	}
@@ -237,47 +240,82 @@ func runAPI(cmd *cobra.Command, args []string) error {
 		fmt.Println()
 	}
 
-	if !silent && len(resp.Body) > 0 {
-		var jsonData interface{}
-		isJSON := json.Unmarshal(resp.Body, &jsonData) == nil
+	return writeResponse(os.Stdout, resp, profile, responseOptions{
+		Endpoint: endpoint,
+		Silent:   silent,
+		MCP:      cmdutil.IsMCPMode(),
+		Pretty:   term.IsTerminal(int(os.Stdout.Fd())),
+	})
+}
 
-		if !isJSON && cmdutil.IsMCPMode() {
-			apiPath := strings.TrimPrefix(endpoint, "/api/v2")
-			filename := "download"
-			if cd := resp.Headers["Content-Disposition"]; len(cd) > 0 {
-				if i := strings.Index(cd[0], "filename="); i >= 0 {
-					filename = strings.Trim(cd[0][i+9:], "\" ")
-				}
-			}
-			meta := cmdutil.DownloadRedirect{
-				Download: true,
-				APIPath:  apiPath,
-				Filename: filename,
-			}
-			return json.NewEncoder(os.Stdout).Encode(meta)
-		}
+// responseOptions holds the per-call output settings of writeResponse.
+type responseOptions struct {
+	Endpoint string // request path, used for the MCP download redirect
+	Silent   bool   // -s/--silent
+	MCP      bool   // cmdutil.IsMCPMode()
+	Pretty   bool   // stdout is a terminal: indent passthrough JSON
+}
 
-		if isJSON && (profile.Output == "json" || profile.JQ != "" || profile.Template != "") {
-			return cmdutil.OutputJSONFromProfile(jsonData, profile.JSONFields, profile.JQ, profile.Template)
-		}
-
-		if isJSON {
-			enc := json.NewEncoder(os.Stdout)
-			if term.IsTerminal(int(os.Stdout.Fd())) {
-				enc.SetIndent("", "  ")
-			}
-			_ = enc.Encode(jsonData)
-		} else {
-			_, _ = os.Stdout.Write(resp.Body)
-			fmt.Println()
-		}
-	}
-
+// writeResponse writes resp's body to w following the profile's output flags and
+// returns the Backlog API error when the status is 400 or higher.
+func writeResponse(w io.Writer, resp *httpResponse, profile *config.ResolvedProfile, opts responseOptions) error {
 	if resp.StatusCode >= 400 {
-		return fmt.Errorf("API returned status %d", resp.StatusCode)
+		if !opts.Silent && len(resp.Body) > 0 {
+			writePassthrough(w, resp.Body, opts.Pretty)
+		}
+		return internalapi.CheckResponse(&http.Response{
+			StatusCode: resp.StatusCode,
+			Body:       io.NopCloser(bytes.NewReader(resp.Body)),
+		})
 	}
 
+	if opts.Silent || len(resp.Body) == 0 {
+		return nil
+	}
+
+	var jsonData interface{}
+	isJSON := json.Unmarshal(resp.Body, &jsonData) == nil
+
+	if !isJSON && opts.MCP {
+		apiPath := strings.TrimPrefix(opts.Endpoint, "/api/v2")
+		filename := "download"
+		if cd := resp.Headers["Content-Disposition"]; len(cd) > 0 {
+			if i := strings.Index(cd[0], "filename="); i >= 0 {
+				filename = strings.Trim(cd[0][i+9:], "\" ")
+			}
+		}
+		meta := cmdutil.DownloadRedirect{
+			Download: true,
+			APIPath:  apiPath,
+			Filename: filename,
+		}
+		// outputrule:allow json-encode MCP __download redirect protocol message, not command output
+		return json.NewEncoder(w).Encode(meta)
+	}
+
+	if isJSON && (profile.Output == "json" || profile.JQ != "" || profile.Template != "") {
+		return cmdutil.OutputJSONFromProfile(jsonData, profile.JSONFields, profile.JQ, profile.Template)
+	}
+
+	writePassthrough(w, resp.Body, opts.Pretty)
 	return nil
+}
+
+// writePassthrough writes body unfiltered: JSON re-encoded (2-space indent when pretty,
+// compact otherwise, trailing newline), anything else raw followed by "\n".
+func writePassthrough(w io.Writer, body []byte, pretty bool) {
+	var jsonData interface{}
+	if json.Unmarshal(body, &jsonData) == nil {
+		// outputrule:allow json-encode raw API passthrough of the response body
+		enc := json.NewEncoder(w)
+		if pretty {
+			enc.SetIndent("", "  ")
+		}
+		_ = enc.Encode(jsonData)
+		return
+	}
+	_, _ = w.Write(body)
+	_, _ = fmt.Fprintln(w)
 }
 
 type httpResponse struct {

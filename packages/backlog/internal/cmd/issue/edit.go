@@ -2,7 +2,6 @@ package issue
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -32,6 +31,11 @@ parent at any time (not only at creation, see 'backlog issue create
 --parent'), and --remove-parent to detach it. --parent and --remove-parent
 cannot be combined. This is different from 'backlog issue list --parent',
 which FILTERS existing issues by their parent rather than setting one.
+
+An @name in the description or comment text (--body, --body-file, --comment,
+--append, --prepend, --patch replacement) that matches exactly one project member
+is converted to a Backlog mention so that the member is notified. Use
+--no-mention-convert to post the text unchanged.
 
 Examples:
   # Update title and body
@@ -119,6 +123,7 @@ func init() {
 	editCmd.Flags().StringVar(&editPrepend, "prepend", "", "Text to prepend to description")
 	editCmd.Flags().StringVar(&editParent, "parent", "", "Parent issue ID or key (e.g. PROJ-123 or 12345) to set as this issue's parent")
 	editCmd.Flags().BoolVar(&editRemoveParent, "remove-parent", false, "Remove this issue's parent (cannot be combined with --parent)")
+	addNoMentionConvertFlag(editCmd)
 }
 
 // validateEditParentFlags rejects the mutually exclusive --parent /
@@ -233,6 +238,7 @@ func runEdit(c *cobra.Command, args []string) error {
 		if err != nil {
 			return fmt.Errorf("failed to read body: %w", err)
 		}
+		body = convertMentions(c, client, projectKey, body)
 		if body != "" {
 			input.Description = &body
 			hasUpdate = true
@@ -257,7 +263,8 @@ func runEdit(c *cobra.Command, args []string) error {
 		hasUpdate = true
 	}
 	if editComment != "" {
-		input.Comment = &editComment
+		comment := convertMentions(c, client, projectKey, editComment)
+		input.Comment = &comment
 		hasUpdate = true
 	}
 
@@ -426,6 +433,9 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 			return err
 		}
 	}
+	for i := range patchOps {
+		patchOps[i].Replace = convertMentions(c, client, projectKey, patchOps[i].Replace)
+	}
 
 	// Safe full replacement content
 	var fullReplace string
@@ -434,10 +444,13 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 		if err != nil {
 			return fmt.Errorf("failed to read body: %w", err)
 		}
-		fullReplace = body
+		fullReplace = convertMentions(c, client, projectKey, body)
 	}
 
-	patchFn, err := cmdutil.BuildPatchFn(patchOps, editPrepend, editAppend, fullReplace)
+	prependText := convertMentions(c, client, projectKey, editPrepend)
+	appendText := convertMentions(c, client, projectKey, editAppend)
+
+	patchFn, err := cmdutil.BuildPatchFn(patchOps, prependText, appendText, fullReplace)
 	if err != nil {
 		return err
 	}
@@ -470,7 +483,8 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 			input.DueDate = &editDueDate
 		}
 		if editComment != "" {
-			input.Comment = &editComment
+			comment := convertMentions(c, client, projectKey, editComment)
+			input.Comment = &comment
 		}
 		if editAssignee != "" {
 			assigneeID, err := cmdutil.ResolveProjectAssigneeID(ctx, client, projectKey, editAssignee)
@@ -527,9 +541,7 @@ func printIssueEditResult(cfg *config.Store, issue *backlog.Issue, merged bool) 
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issue)
+		return cmdutil.OutputJSONFromProfile(issue, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if merged {
 			ui.Success("Updated %s (auto-merged)", issue.IssueKey.Value)

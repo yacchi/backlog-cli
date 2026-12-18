@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/markdown"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
@@ -63,9 +64,7 @@ func runLogs(cmd *cobra.Command, args []string) error {
 	}
 	profile := cfg.CurrentProfile()
 	if profile.Output == "json" {
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(entries)
+		return cmdutil.OutputJSONFromProfile(entries, profile.JSONFields, profile.JQ, profile.Template)
 	}
 
 	if len(entries) == 0 {

@@ -1,7 +1,6 @@
 package document
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 
@@ -48,9 +47,7 @@ func runTree(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(tree)
+		return cmdutil.OutputJSONFromProfile(tree, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		if tree.ActiveTree != nil {
 			fmt.Println(ui.Bold("Documents"))

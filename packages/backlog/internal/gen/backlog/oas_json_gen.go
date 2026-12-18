@@ -165,9 +165,9 @@ func (s *ActivityContent) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *ActivityContent) encodeFields(e *jx.Encoder) {
 	{
-		if s.ID.Set {
+		if len(s.ID) != 0 {
 			e.FieldStart("id")
-			s.ID.Encode(e)
+			e.Raw(s.ID)
 		}
 	}
 	{
@@ -207,8 +207,9 @@ func (s *ActivityContent) Decode(d *jx.Decoder) error {
 		switch string(k) {
 		case "id":
 			if err := func() error {
-				s.ID.Reset()
-				if err := s.ID.Decode(d); err != nil {
+				v, err := d.RawAppend(nil)
+				s.ID = jx.Raw(v)
+				if err != nil {
 					return err
 				}
 				return nil
@@ -1377,9 +1378,9 @@ func (s *DocumentComment) Encode(e *jx.Encoder) {
 // encodeFields encodes fields.
 func (s *DocumentComment) encodeFields(e *jx.Encoder) {
 	{
-		if s.ID.Set {
+		if len(s.ID) != 0 {
 			e.FieldStart("id")
-			s.ID.Encode(e)
+			e.Raw(s.ID)
 		}
 	}
 	{
@@ -1461,8 +1462,9 @@ func (s *DocumentComment) Decode(d *jx.Decoder) error {
 		switch string(k) {
 		case "id":
 			if err := func() error {
-				s.ID.Reset()
-				if err := s.ID.Decode(d); err != nil {
+				v, err := d.RawAppend(nil)
+				s.ID = jx.Raw(v)
+				if err != nil {
 					return err
 				}
 				return nil

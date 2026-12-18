@@ -1,9 +1,7 @@
 package watching
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -55,9 +53,7 @@ func runAdd(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(watching)
+		return cmdutil.OutputJSONFromProfile(watching, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		fmt.Printf("%s Added to watchings: %s\n",
 			ui.Green("✓"), watching.Issue.IssueKey)

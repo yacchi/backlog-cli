@@ -1,14 +1,11 @@
 package wiki
 
 import (
-	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"strconv"
 	"strings"
 
-	"github.com/pkg/browser"
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -85,7 +82,7 @@ func runView(c *cobra.Command, args []string) error {
 	if viewWeb {
 		url := fmt.Sprintf("https://%s/alias/wiki/%d",
 			profile.Space, wikiID)
-		return browser.OpenURL(url)
+		return cmdutil.OpenWebURL(c.OutOrStdout(), profile, url)
 	}
 
 	// Wiki取得
@@ -97,9 +94,7 @@ func runView(c *cobra.Command, args []string) error {
 	// 出力
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(wiki)
+		return cmdutil.OutputJSONFromProfile(wiki, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		display := cfg.Display()
 		cacheDir, cacheErr := cfg.GetCacheDir()

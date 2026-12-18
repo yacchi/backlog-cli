@@ -1,9 +1,7 @@
 package user
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -43,9 +41,7 @@ func runView(cmd *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(user)
+		return cmdutil.OutputJSONFromProfile(user, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		outputUserDetail(user)
 		return nil

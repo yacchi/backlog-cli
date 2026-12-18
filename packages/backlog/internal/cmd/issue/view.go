@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/pkg/browser"
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
@@ -122,7 +121,7 @@ func runView(c *cobra.Command, args []string) error {
 	// ブラウザで開く
 	if viewWeb {
 		url := fmt.Sprintf("https://%s/view/%s", profile.Space, issueKey)
-		return browser.OpenURL(url)
+		return cmdutil.OpenWebURL(c.OutOrStdout(), profile, url)
 	}
 
 	// 課題取得

@@ -1,9 +1,7 @@
 package issue
 
 import (
-	"encoding/json"
 	"fmt"
-	"os"
 	"strconv"
 
 	"github.com/spf13/cobra"
@@ -16,6 +14,10 @@ var closeCmd = &cobra.Command{
 	Use:   "close <issue-key>",
 	Short: "Close an issue",
 	Long: `Close an issue by changing its status to "Closed".
+
+An @name in the --comment text that matches exactly one project member is
+converted to a Backlog mention so that the member is notified. Use
+--no-mention-convert to post the comment unchanged.
 
 Examples:
   backlog issue close PROJ-123
@@ -33,6 +35,7 @@ var (
 func init() {
 	closeCmd.Flags().IntVar(&closeResolutionID, "resolution", 0, "Resolution ID")
 	closeCmd.Flags().StringVarP(&closeComment, "comment", "c", "", "Comment to add")
+	addNoMentionConvertFlag(closeCmd)
 }
 
 func runClose(c *cobra.Command, args []string) error {
@@ -82,7 +85,9 @@ func runClose(c *cobra.Command, args []string) error {
 		input.ResolutionID = &closeResolutionID
 	}
 	if closeComment != "" {
-		input.Comment = &closeComment
+		_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
+		comment := convertMentions(c, client, projectKey, closeComment)
+		input.Comment = &comment
 	}
 
 	issue, err = client.UpdateIssue(ctx, issueKey, input)
@@ -93,9 +98,7 @@ func runClose(c *cobra.Command, args []string) error {
 	profile := cfg.CurrentProfile()
 	switch profile.Output {
 	case "json":
-		enc := json.NewEncoder(os.Stdout)
-		enc.SetIndent("", "  ")
-		return enc.Encode(issue)
+		return cmdutil.OutputJSONFromProfile(issue, profile.JSONFields, profile.JQ, profile.Template)
 	default:
 		ui.Success("Closed %s", issue.IssueKey.Value)
 		url := fmt.Sprintf("https://%s/view/%s", profile.Space, issue.IssueKey.Value)
