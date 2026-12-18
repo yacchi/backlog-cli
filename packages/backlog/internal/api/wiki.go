@@ -96,10 +96,10 @@ func (c *Client) GetWikisCount(ctx context.Context, projectIDOrKey, keyword stri
 
 // CreateWikiInput はWiki作成の入力
 type CreateWikiInput struct {
-	ProjectID  int
-	Name       string
-	Content    string
-	MailNotify bool
+	ProjectID  int    `json:"projectId"`
+	Name       string `json:"name"`
+	Content    string `json:"content,omitempty"`
+	MailNotify bool   `json:"mailNotify,omitempty"`
 }
 
 // CreateWiki はWikiページを作成する

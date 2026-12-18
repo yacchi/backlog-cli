@@ -168,13 +168,13 @@ func (c *Client) GetPullRequestsCount(ctx context.Context, projectIDOrKey, repoI
 
 // CreatePullRequestInput はPR作成の入力
 type CreatePullRequestInput struct {
-	Summary         string
-	Description     string
-	Base            string
-	Branch          string
-	IssueID         int
-	AssigneeID      int
-	NotifiedUserIDs []int
+	Summary         string `json:"summary"`
+	Description     string `json:"description,omitempty"`
+	Base            string `json:"base"`
+	Branch          string `json:"branch"`
+	IssueID         int    `json:"issueId,omitempty"`
+	AssigneeID      int    `json:"assigneeId,omitempty"`
+	NotifiedUserIDs []int  `json:"notifiedUserId,omitempty"`
 }
 
 // CreatePullRequest はプルリクエストを作成する

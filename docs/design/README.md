@@ -14,3 +14,4 @@
 - `relay-config-bundle.md`: Relay Config Bundle 仕様（信頼の起点）
 - `backlog-gfm-conversion.md`: Backlog記法→GFM変換仕様
 - `patch-editing.md`: Wiki・課題説明・ドキュメント本文のパッチ編集（部分更新・衝突検出・三方マージ）
+- `agent-safety.md`: エージェント安全な mutation（MCP モードの作成結果、--dry-run、issue create の冪等作成と重複防止）

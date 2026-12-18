@@ -40,6 +40,14 @@ Creation needs **type** and **priority**; resolve them before calling, don't gue
 
 Child / grandchild issues: add `--parent PROJ-1`. Three levels are possible only when the project has grandchild issues enabled.
 
+After `issue create` returns, use its result; never call create again for the same issue:
+
+- Without output flags the result is one JSON line, e.g. `{"issueKey":"PROJ-123","id":123,"url":"https://example.backlog.jp/view/PROJ-123","created":true}`. `created:false` means an existing issue was returned and nothing was created. Leave out `--json` / `--jq` / `--format`: with them an existing issue comes back without the `created` flag.
+- Repeating the same create (same title, type, assignee and parent; open; created by you within the last 10 minutes) returns that issue with `created:false`. Add `--dedupe-by none` only when a second issue with the same title is intended.
+- `--idempotency-key <key>` returns the issue that already carries the key instead of creating another; `--dedupe-by title` skips creating when an open issue with the same title exists in the project.
+- Result lost? Look the issue up with `backlog_query` (`issue list -p PROJ -S "Title" --json=issueKey,summary`) instead of creating again.
+- Preview without writing: run the same args plus `--dry-run` through `backlog_query`; it prints the resolved request as JSON. `--dry-run` also works on the other create commands and on `issue edit` / `close` / `reopen` / `delete` / `comment`.
+
 ## Updating
 
 - `issue edit PROJ-123 --status 処理中` / `--priority 高` / `-a <user>` / `--due YYYY-MM-DD` / `--milestone <name>`. Status and priority take one value (name or ID).

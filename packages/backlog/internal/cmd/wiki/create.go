@@ -2,6 +2,7 @@ package wiki
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -20,6 +21,7 @@ Examples:
   backlog wiki create --name "Spec" --content-file spec.md
   cat content.md | backlog wiki create --name "Page" --content-file -
   backlog wiki create --name "Design Doc" --content "..." --attach diagram.png
+  backlog wiki create --name "Spec" --content-file spec.md --dry-run  # Preview without creating
   backlog wiki create  # Interactive mode`,
 	RunE: runCreate,
 }
@@ -38,6 +40,7 @@ func init() {
 	createCmd.Flags().StringVarP(&createContentFile, "content-file", "F", "", "Read content from file (use \"-\" to read from standard input)")
 	createCmd.Flags().BoolVar(&createMailNotify, "notify", false, "Send mail notification")
 	createCmd.Flags().StringArrayVar(&createAttachFiles, "attach", nil, "Attach local file(s) by path (can be specified multiple times)")
+	cmdutil.AddDryRunFlag(createCmd)
 }
 
 func runCreate(c *cobra.Command, args []string) error {
@@ -103,6 +106,18 @@ func runCreate(c *cobra.Command, args []string) error {
 		MailNotify: createMailNotify,
 	}
 
+	if cmdutil.IsDryRun(c) {
+		req := cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   "/api/v2/wikis",
+			Params: input,
+		}
+		if len(createAttachFiles) > 0 {
+			req.Notes = append(req.Notes, "attachments not uploaded: "+strings.Join(createAttachFiles, ", "))
+		}
+		return cmdutil.OutputDryRun(c.OutOrStdout(), req)
+	}
+
 	wiki, err := client.CreateWiki(ctx, input)
 	if err != nil {
 		return fmt.Errorf("failed to create wiki page: %w", err)
@@ -121,15 +136,21 @@ func runCreate(c *cobra.Command, args []string) error {
 
 	// 出力
 	profile := cfg.CurrentProfile()
-	switch profile.Output {
-	case "json":
-		return cmdutil.OutputJSONFromProfile(wiki, profile.JSONFields, profile.JQ, profile.Template)
-	default:
-		fmt.Printf("%s Wiki page created: %s (ID: %d)\n",
-			ui.Green("✓"), wiki.Name, wiki.ID)
-		url := fmt.Sprintf("https://%s/alias/wiki/%d",
-			profile.Space, wiki.ID)
-		fmt.Printf("URL: %s\n", ui.Cyan(url))
-		return nil
-	}
+	return cmdutil.OutputCreate(c.OutOrStdout(), profile, cmdutil.CreateOutput{
+		Full: wiki,
+		Minimal: cmdutil.WikiCreated{
+			ID:      wiki.ID,
+			Name:    wiki.Name,
+			URL:     fmt.Sprintf("https://%s/alias/wiki/%d", profile.Space, wiki.ID),
+			Created: true,
+		},
+		Text: func() error {
+			fmt.Printf("%s Wiki page created: %s (ID: %d)\n",
+				ui.Green("✓"), wiki.Name, wiki.ID)
+			url := fmt.Sprintf("https://%s/alias/wiki/%d",
+				profile.Space, wiki.ID)
+			fmt.Printf("URL: %s\n", ui.Cyan(url))
+			return nil
+		},
+	})
 }

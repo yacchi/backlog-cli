@@ -36,6 +36,7 @@ func init() {
 	closeCmd.Flags().IntVar(&closeResolutionID, "resolution", 0, "Resolution ID")
 	closeCmd.Flags().StringVarP(&closeComment, "comment", "c", "", "Comment to add")
 	addNoMentionConvertFlag(closeCmd)
+	cmdutil.AddDryRunFlag(closeCmd)
 }
 
 func runClose(c *cobra.Command, args []string) error {
@@ -88,6 +89,14 @@ func runClose(c *cobra.Command, args []string) error {
 		_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
 		comment := convertMentions(c, client, projectKey, closeComment)
 		input.Comment = &comment
+	}
+
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(c.OutOrStdout(), cmdutil.DryRunRequest{
+			Method: "PATCH",
+			Path:   "/api/v2/issues/" + issueKey,
+			Params: input,
+		})
 	}
 
 	issue, err = client.UpdateIssue(ctx, issueKey, input)

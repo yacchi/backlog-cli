@@ -6,7 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/gen/backlog"
 )
 
 // TestValidateEditParentFlags_AllowsNeither is the common case: no parent
@@ -248,5 +250,111 @@ func TestHasEditNonDescriptionUpdates_StatusOrPriorityOnly(t *testing.T) {
 	}
 	if hasEditNonDescriptionUpdates(0, 0) {
 		t.Error("no updates should not count as a non-description update")
+	}
+}
+
+func TestEditDryRunPlainRequest(t *testing.T) {
+	input := &api.UpdateIssueInput{}
+	if _, err := editDryRunPlainRequest("PROJ-1", input, false, nil); err == nil || err.Error() != "no updates specified" {
+		t.Fatalf("expected no-updates error, got %v", err)
+	}
+
+	req, err := editDryRunPlainRequest("123", input, true, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	if req.Method != "PATCH" || req.Path != "/api/v2/issues/123" {
+		t.Fatalf("request = %#v, want PATCH /api/v2/issues/123", req)
+	}
+	if req.Params != input {
+		t.Fatal("plain dry-run request did not retain the input pointer")
+	}
+}
+
+func TestEditDryRunNotes(t *testing.T) {
+	notes := editDryRunNotes([]string{"a.png", "b.txt"}, true, true)
+	want := []string{
+		"attachments not uploaded: a.png, b.txt",
+		"--remove-milestone: milestoneId is an empty list (omitted from params)",
+		"--remove-category: categoryId is an empty list (omitted from params)",
+	}
+	if strings.Join(notes, "\n") != strings.Join(want, "\n") {
+		t.Fatalf("notes = %#v, want %#v", notes, want)
+	}
+	if editDryRunNotes(nil, false, false) != nil {
+		t.Fatal("expected nil notes when no dry-run caveat applies")
+	}
+}
+
+func TestEditDryRunPatchRequest(t *testing.T) {
+	ctx := context.Background()
+	issue := &backlog.Issue{Description: backlog.NewOptString("old text")}
+	calledKey := ""
+	getIssue := func(_ context.Context, key string) (*backlog.Issue, error) {
+		calledKey = key
+		return issue, nil
+	}
+
+	badPatch, err := cmdutil.BuildPatchFn([]api.PatchOp{{Find: "nope", Replace: "y"}}, "", "", "")
+	if err != nil {
+		t.Fatalf("unexpected patch construction error: %v", err)
+	}
+	_, err = editDryRunPatchRequest(ctx, getIssue, "PROJ-1", badPatch, nil, nil)
+	if err == nil || !strings.Contains(err.Error(), "failed to update issue: patch target not found") {
+		t.Fatalf("expected wrapped patch-target error, got %v", err)
+	}
+
+	replacePatch, err := cmdutil.BuildPatchFn([]api.PatchOp{{Find: "old", Replace: "new"}}, "", "", "")
+	if err != nil {
+		t.Fatalf("unexpected patch construction error: %v", err)
+	}
+	summary := "new summary"
+	other := &api.UpdateIssueInput{Summary: &summary}
+	req, err := editDryRunPatchRequest(ctx, getIssue, "PROJ-9", replacePatch, other, []string{"passed note"})
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	params, ok := req.Params.(*api.UpdateIssueInput)
+	if !ok {
+		t.Fatalf("params type = %T, want *api.UpdateIssueInput", req.Params)
+	}
+	if params.Description == nil || *params.Description != "new text" {
+		t.Fatalf("description = %#v, want new text", params.Description)
+	}
+	if params.Summary == nil || *params.Summary != summary {
+		t.Fatalf("summary = %#v, want %q", params.Summary, summary)
+	}
+	if other.Description != nil {
+		t.Fatal("dry-run patch mutated the other input")
+	}
+	if calledKey != "PROJ-9" {
+		t.Fatalf("getIssue key = %q, want PROJ-9", calledKey)
+	}
+	if len(req.Notes) != 3 || req.Notes[0] != "passed note" {
+		t.Fatalf("notes = %#v, want passed note followed by real-run notes", req.Notes)
+	}
+
+	identityPatch, err := cmdutil.BuildPatchFn([]api.PatchOp{{Find: "old", Replace: "old"}}, "", "", "")
+	if err != nil {
+		t.Fatalf("unexpected patch construction error: %v", err)
+	}
+	req, err = editDryRunPatchRequest(ctx, getIssue, "PROJ-1", identityPatch, nil, nil)
+	if err != nil {
+		t.Fatalf("unexpected error: %v", err)
+	}
+	params = req.Params.(*api.UpdateIssueInput)
+	if params.Description != nil {
+		t.Fatal("unchanged patch should omit description")
+	}
+	if len(req.Notes) == 0 || req.Notes[0] != "description unchanged: the patch result equals the current description" {
+		t.Fatalf("notes = %#v, want unchanged note first", req.Notes)
+	}
+
+	sentinel := errors.New("read failed")
+	_, err = editDryRunPatchRequest(ctx, func(context.Context, string) (*backlog.Issue, error) {
+		return nil, sentinel
+	}, "PROJ-1", identityPatch, nil, nil)
+	if err == nil || !strings.HasPrefix(err.Error(), "failed to update issue: failed to read issue: ") {
+		t.Fatalf("expected wrapped read error, got %v", err)
 	}
 }

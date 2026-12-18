@@ -85,6 +85,7 @@ make clean
 - `docs/design/relay-config-bundle.md` - Relay Config Bundle仕様書
 - `docs/design/backlog-gfm-conversion.md` - Backlog記法→GFM変換仕様
 - `docs/design/activity-and-involved-issues.md` - activityコマンド/issue list関与課題横断取得仕様
+- `docs/design/agent-safety.md` - エージェント安全な mutation（MCP モードの作成結果・--dry-run・issue create の冪等作成と重複防止）仕様
 
 ## ドキュメント運用（プロジェクトメモリ）
 

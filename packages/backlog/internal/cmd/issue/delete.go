@@ -24,6 +24,7 @@ Examples:
 }
 
 func init() {
+	cmdutil.AddDryRunFlag(deleteCmd)
 }
 
 func runDelete(c *cobra.Command, args []string) error {
@@ -40,6 +41,17 @@ func runDelete(c *cobra.Command, args []string) error {
 	issue, err := client.GetIssue(ctx, issueKey)
 	if err != nil {
 		return fmt.Errorf("failed to get issue: %w", err)
+	}
+
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(c.OutOrStdout(), cmdutil.DryRunRequest{
+			Method: "DELETE",
+			Path:   "/api/v2/issues/" + issueKey,
+			Target: map[string]any{
+				"issueKey": issue.IssueKey.Value,
+				"summary":  issue.Summary.Value,
+			},
+		})
 	}
 
 	// 確認プロンプト

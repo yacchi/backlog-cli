@@ -286,21 +286,21 @@ func (c *Client) GetIssue(ctx context.Context, issueIDOrKey string) (*backlog.Is
 
 // CreateIssueInput は課題作成の入力
 type CreateIssueInput struct {
-	ProjectID      int
-	Summary        string
-	IssueTypeID    int
-	PriorityID     int
-	Description    string
-	StartDate      string
-	DueDate        string
-	EstimatedHours float64
-	ActualHours    float64
-	CategoryIDs    []int
-	VersionIDs     []int
-	MilestoneIDs   []int
-	AssigneeID     int
-	ParentIssueID  int
-	AttachmentIDs  []int
+	ProjectID      int     `json:"projectId"`
+	Summary        string  `json:"summary"`
+	IssueTypeID    int     `json:"issueTypeId"`
+	PriorityID     int     `json:"priorityId"`
+	Description    string  `json:"description,omitempty"`
+	StartDate      string  `json:"startDate,omitempty"`
+	DueDate        string  `json:"dueDate,omitempty"`
+	EstimatedHours float64 `json:"estimatedHours,omitempty"`
+	ActualHours    float64 `json:"actualHours,omitempty"`
+	CategoryIDs    []int   `json:"categoryId,omitempty"`
+	VersionIDs     []int   `json:"versionId,omitempty"`
+	MilestoneIDs   []int   `json:"milestoneId,omitempty"`
+	AssigneeID     int     `json:"assigneeId,omitempty"`
+	ParentIssueID  int     `json:"parentIssueId,omitempty"`
+	AttachmentIDs  []int   `json:"attachmentId,omitempty"`
 }
 
 // CreateIssue は課題を作成する
@@ -345,33 +345,33 @@ func (c *Client) CreateIssue(ctx context.Context, input *CreateIssueInput) (*bac
 
 // UpdateIssueInput は課題更新の入力
 type UpdateIssueInput struct {
-	Summary        *string
-	Description    *string
-	StatusID       *int
-	ResolutionID   *int
-	StartDate      *string
-	DueDate        *string
-	EstimatedHours *float64
-	ActualHours    *float64
-	AssigneeID     *int
-	CategoryIDs    []int
-	VersionIDs     []int
-	MilestoneIDs   []int
-	PriorityID     *int
-	IssueTypeID    *int
-	Comment        *string
-	AttachmentIDs  []int
+	Summary        *string  `json:"summary,omitempty"`
+	Description    *string  `json:"description,omitempty"`
+	StatusID       *int     `json:"statusId,omitempty"`
+	ResolutionID   *int     `json:"resolutionId,omitempty"`
+	StartDate      *string  `json:"startDate,omitempty"`
+	DueDate        *string  `json:"dueDate,omitempty"`
+	EstimatedHours *float64 `json:"estimatedHours,omitempty"`
+	ActualHours    *float64 `json:"actualHours,omitempty"`
+	AssigneeID     *int     `json:"assigneeId,omitempty"`
+	CategoryIDs    []int    `json:"categoryId,omitempty"`
+	VersionIDs     []int    `json:"versionId,omitempty"`
+	MilestoneIDs   []int    `json:"milestoneId,omitempty"`
+	PriorityID     *int     `json:"priorityId,omitempty"`
+	IssueTypeID    *int     `json:"issueTypeId,omitempty"`
+	Comment        *string  `json:"comment,omitempty"`
+	AttachmentIDs  []int    `json:"attachmentId,omitempty"`
 	// ParentIssueID sets the issue's parent (孫課題を含む3階層の親子付け).
 	// nil means "leave the parent untouched". RemoveParent takes priority
 	// over ParentIssueID when both are set by a caller (callers should
 	// reject that combination themselves; see internal/cmd/issue/edit.go).
-	ParentIssueID *int
+	ParentIssueID *int `json:"parentIssueId,omitempty"`
 	// RemoveParent clears the issue's parent. The ogen-generated
 	// UpdateIssueReq has no parentIssueId field (openapi.yaml's
 	// updateIssue schema does not declare it), so setting ParentIssueID or
 	// RemoveParent routes this call through the hand-written thin-client
 	// (PatchForm) instead of the generated client.
-	RemoveParent bool
+	RemoveParent bool `json:"removeParent,omitempty"`
 }
 
 // UpdateIssue は課題を更新する

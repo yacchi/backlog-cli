@@ -33,7 +33,7 @@ interface InitializeResult {
 }
 
 interface ToolsListResult {
-    tools: Array<{ name: string }>;
+    tools: Array<{ name: string; description?: string }>;
 }
 
 interface PromptsListResult {
@@ -177,6 +177,8 @@ describe("MCP transport — tools/list", () => {
         expect(names).toContain("who");
         expect(names).toContain("backlog_query");
         expect(names).toContain("backlog_mutate");
+        const mutationTool = tools.find((tool: { name: string }) => tool.name === "backlog_mutate");
+        expect(mutationTool?.description).toMatch(/--dry-run[\s\S]*--idempotency-key/);
         expect(names).not.toContain("backlog_query_script");
         expect(names).not.toContain("backlog_mutate_script");
     });

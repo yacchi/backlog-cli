@@ -34,7 +34,10 @@ Examples:
   backlog pr create --repo myrepo
 
   # Minimal (will prompt for missing fields)
-  backlog pr create --repo myrepo --base main --head feature/xxx`,
+  backlog pr create --repo myrepo --base main --head feature/xxx
+
+  # Preview the request without creating the PR
+  backlog pr create --repo myrepo --base main --head feature/xxx --title "My PR" --dry-run`,
 	RunE: runCreate,
 }
 
@@ -62,6 +65,7 @@ func init() {
 	createCmd.Flags().StringVar(&createAssignee, "assignee", "", "Assignee (user ID, userId, display name, or @me)")
 	createCmd.Flags().StringVar(&createReviewers, "reviewer", "", "Reviewer IDs, userIds, or display names (comma-separated)")
 	createCmd.Flags().BoolVar(&createNoMentionConvert, "no-mention-convert", false, "Do not convert @userId / @name to Backlog mention syntax <@U{id}>")
+	cmdutil.AddDryRunFlag(createCmd)
 	_ = createCmd.MarkFlagRequired("repo")
 }
 
@@ -184,21 +188,34 @@ func runCreate(c *cobra.Command, args []string) error {
 		NotifiedUserIDs: reviewerIDs,
 	}
 
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(c.OutOrStdout(), cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   fmt.Sprintf("/api/v2/projects/%s/git/repositories/%s/pullRequests", projectKey, createRepo),
+			Params: input,
+		})
+	}
+
 	pr, err := client.CreatePullRequest(c.Context(), projectKey, createRepo, input)
 	if err != nil {
 		return fmt.Errorf("failed to create pull request: %w", err)
 	}
 
-	// 出力
-	switch profile.Output {
-	case "json":
-		return cmdutil.OutputJSONFromProfile(pr, profile.JSONFields, profile.JQ, profile.Template)
-	default:
-		fmt.Printf("%s Pull request created: #%d %s\n",
-			ui.Green("✓"), pr.Number, pr.Summary)
-		url := fmt.Sprintf("https://%s/git/%s/%s/pullRequests/%d",
-			profile.Space, projectKey, createRepo, pr.Number)
-		fmt.Printf("URL: %s\n", ui.Cyan(url))
-		return nil
-	}
+	url := fmt.Sprintf("https://%s/git/%s/%s/pullRequests/%d",
+		profile.Space, projectKey, createRepo, pr.Number)
+	return cmdutil.OutputCreate(c.OutOrStdout(), profile, cmdutil.CreateOutput{
+		Full: pr,
+		Minimal: cmdutil.PullRequestCreated{
+			Number:  pr.Number,
+			ID:      pr.ID,
+			URL:     url,
+			Created: true,
+		},
+		Text: func() error {
+			fmt.Printf("%s Pull request created: #%d %s\n",
+				ui.Green("✓"), pr.Number, pr.Summary)
+			fmt.Printf("URL: %s\n", ui.Cyan(url))
+			return nil
+		},
+	})
 }

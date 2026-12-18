@@ -2,6 +2,7 @@ package issue_type
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -33,6 +34,7 @@ func init() {
 	createCmd.Flags().StringVarP(&issueTypeCreateColor, "color", "c", "", "Background color (e.g. #e30000)")
 	createCmd.Flags().StringVar(&issueTypeCreateTemplateSummary, "template-summary", "", "Template summary for issues")
 	createCmd.Flags().StringVar(&issueTypeCreateTemplateDescription, "template-description", "", "Template description for issues")
+	cmdutil.AddDryRunFlag(createCmd)
 }
 
 // buildColorOptions は色選択肢を作成する
@@ -151,6 +153,14 @@ func runIssueTypeCreate(c *cobra.Command, args []string) error {
 		TemplateDescription: templateDescription,
 	}
 
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(os.Stdout, cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   "/api/v2/projects/" + projectKey + "/issueTypes",
+			Params: input,
+		})
+	}
+
 	issueType, err := client.CreateIssueType(ctx, projectKey, input)
 	if err != nil {
 		return fmt.Errorf("failed to create issue type: %w", err)
@@ -158,11 +168,16 @@ func runIssueTypeCreate(c *cobra.Command, args []string) error {
 
 	// 出力
 	profile := cfg.CurrentProfile()
-	switch profile.Output {
-	case "json":
-		return cmdutil.OutputJSONFromProfile(issueType, profile.JSONFields, profile.JQ, profile.Template)
-	default:
-		ui.Success("種別を作成しました: %s (ID: %d)", issueType.Name, issueType.ID)
-		return nil
-	}
+	return cmdutil.OutputCreate(os.Stdout, profile, cmdutil.CreateOutput{
+		Full: issueType,
+		Minimal: cmdutil.NamedCreated{
+			ID:      issueType.ID,
+			Name:    issueType.Name,
+			Created: true,
+		},
+		Text: func() error {
+			ui.Success("種別を作成しました: %s (ID: %d)", issueType.Name, issueType.ID)
+			return nil
+		},
+	})
 }
