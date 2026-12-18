@@ -48,8 +48,9 @@
 
 - `packages/backlog/internal/ui/*`: テーブル描画・色・プロンプト
 - `packages/backlog/internal/cmdutil/*`: 出力形式（table/json/テンプレート）、Markdown view/render など
-- JSON 出力の規則: `internal/cmd` 配下のコマンドは、ユーザー向け JSON を `cmdutil.OutputJSONFromProfile`（stdout）または `cmdutil.OutputJSONFromProfileTo`（writer と profile を渡す）だけで出力する。これにより `--json <fields>` / `--jq` / `--format` が効く。オプションは 1 つの共通ヘルパーで組み立てる（`Pretty: true`、fields はカンマ分割、template があれば jq より優先）。`OutputJSONToStdout` は廃止。`cmdutil.OutputJSON` は internal/cmd から直接呼ばない。
+- JSON 出力の規則: `internal/cmd` 配下のコマンドは、ユーザー向け JSON を `cmdutil.OutputJSONFromProfile`（stdout）、`cmdutil.OutputJSONFromProfileTo`（writer と profile を渡す）、`cmdutil.OutputCreate`（create コマンドの結果）、または `cmdutil.OutputDryRun`（`--dry-run` のプレビュー。`--json` / `--jq` / `--format` は無視）だけで出力する。これにより `--json <fields>` / `--jq` / `--format` が効く。オプションは 1 つの共通ヘルパーで組み立てる（`Pretty: true`、fields はカンマ分割、template があれば jq より優先）。`OutputJSONToStdout` は廃止。`cmdutil.OutputJSON` は internal/cmd から直接呼ばない。
 - ブラウザ起動は `cmdutil.OpenWebURL(w, profile, url)` だけで行う。MCP モード（`BACKLOG_MCP_MODE=1`）ではブラウザを起動せず URL を出力する（既定は `url` + 改行、`--json=url` なら `{"url": ...}`、`--jq .url` なら URL 文字列）。MCP モード以外は従来どおりブラウザを開き、何も書かない。
+- エージェント安全な mutation: MCP モードの create 系は 1 行の最小 JSON（`created` 付き）を出力し、create 系と issue edit/close/reopen/delete/comment は `--dry-run` で解決済みリクエストを表示する。詳細は [agent-safety.md](agent-safety.md)。
 - ガードテスト `TestOutputRules`（`internal/cmd/outputrule_test.go`）: `internal/cmd` を再帰的に走査し（`*_test.go` と `testdata` は除く）、ディレクトリ単位（直下のファイルは `root`）とファイル単位のサブテスト `TestOutputRules/<dir>/<file>.go` で検査する。ルールは `json-encode`（`encoding/json` の `NewEncoder` / `Marshal` / `MarshalIndent`）、`json-output-opts`（`cmdutil.OutputJSON` / `OutputJSONToStdout`）、`browser-open`（`github.com/pkg/browser` の全セレクタ）。import の別名も解決する。新しいコマンドやディレクトリも自動で対象になる。
 - 例外マーカー: `// outputrule:allow <rule-id> <理由>` を該当行または直前の行に書くと、その規則の違反だけを抑止する。理由は必須。理由なし・未知の規則 ID・何も抑止していないマーカーはテストが失敗する。用途はコマンドのユーザー向け JSON ではない出力（ファイル出力、`__download` リダイレクトなどの MCP プロトコルメッセージ、API の生パススルー）と、URL を自分で表示してからブラウザ起動を試みる login/setup 系のフローに限る。
   ```go

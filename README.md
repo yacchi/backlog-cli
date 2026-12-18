@@ -162,6 +162,23 @@ backlog status                            # 自分の状況のサマリー
 ローカルに CLI がない環境（claude.ai、非エンジニアの PC）向けです。[claude.ai / Claude Desktop から使う](#claudeai--claude-desktop-から使う) を参照してください。
 MCP のツールは内部で `backlog` CLI を実行するので、CLI でできることはそのまま MCP からも使えます。
 
+### 重複作成を防ぐ（作成結果・dry-run・冪等作成）
+
+エージェントが作成結果を読み落として `create` を再実行し、同じ課題を二重に作る事故を防ぐ仕組みがあります。
+詳細は [docs/design/agent-safety.md](docs/design/agent-safety.md) を参照してください。
+
+- MCP モード（`BACKLOG_MCP_MODE=1`、MCP サーバーからの実行）では、作成系コマンドが結果を 1 行の JSON で返します（例: `{"issueKey":"QQA-3397","id":123,"url":"https://example.backlog.jp/view/QQA-3397","created":true}`）。`created:false` は既存の課題を返したことを示します。`-o json` / `--json` / `--format`（MCP モードでは `--jq` も）を指定すると従来どおりオブジェクト全体を出力します。MCP モード以外の出力は変わりません
+- `--dry-run` は名前解決の GET だけを行い、送信するはずのリクエストを JSON で表示します（データは変更しません）。作成系コマンド（`issue` / `issue-type` / `category` / `milestone` / `wiki` / `document` / `pr` の `create`）と `issue edit` / `issue close` / `issue reopen` / `issue delete` / `issue comment`（追加・編集・削除）で使えます。読み取り専用の MCP ツール `backlog_query` からも実行できます
+- `issue create --idempotency-key <キー>` は、同じキーを持つ課題がプロジェクトにあれば作成せずにその課題を返します（キーは説明文の末尾に不可視のマーカーとして残ります）。`--dedupe-by title` は同じタイトルの未完了課題があれば作成しません
+- MCP モードでは、`--dedupe-by` も `--idempotency-key` も指定しないとき、同じタイトル・種別・担当者・親の未完了課題を自分が 10 分以内に作成していれば、作成せずに `created:false` で返します。`--dedupe-by none` で無効にできます
+- 作成した課題キーを取り出すときは `--json issueKey --jq .issueKey` を使います（`--jq` だけでは MCP モード以外はテキスト出力のままです）
+
+```bash
+key=$(backlog issue create -p PROJ --title "ログイン不具合" --type バグ \
+    --idempotency-key login-bug-20261218 --json issueKey --jq .issueKey)
+echo "$key"   # PROJ-123
+```
+
 ## GitHub Actions
 
 ビルド済みバイナリをダウンロードするセットアップアクションです（Linux / macOS / Windows、`amd64` / `arm64`）。Go のセットアップは不要です。
@@ -257,6 +274,10 @@ backlog issue related remove PROJ-123 PROJ-456 # 関連課題を削除
 # コメントの編集
 backlog issue comment PROJ-123 --edit 12345 --body "Updated comment"
 backlog issue comment PROJ-123 --edit-last --editor   # 自分の最後のコメントをエディタで編集
+
+# 送信せずに解決済みのリクエストを確認 / 再実行しても二重に作らない
+backlog issue create -p PROJ --title "ログイン不具合" --type バグ --dry-run
+backlog issue create -p PROJ --title "ログイン不具合" --type バグ --idempotency-key login-bug-20261218
 ```
 
 ### ドキュメント (`document`)

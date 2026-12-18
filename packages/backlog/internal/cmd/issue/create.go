@@ -4,15 +4,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/cmdutil"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/config"
+	"github.com/yacchi/backlog-cli/packages/backlog/internal/gen/backlog"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/ui"
 )
 
@@ -42,6 +46,16 @@ Use --parent here to CREATE this issue as a child (or grandchild) of an
 existing one; this is different from 'backlog issue list --parent', which
 FILTERS existing issues by their parent rather than setting one.
 
+--idempotency-key KEY makes retries safe: KEY is kept as an invisible marker at
+the end of the description, and an issue you created in the project that carries
+it is returned instead of creating another one. --dedupe-by title skips creating
+when an open issue with the same title exists. In MCP mode (BACKLOG_MCP_MODE=1),
+without either flag, an open issue with the same title, type, assignee and parent
+that you created in the last 10 minutes is returned instead; --dedupe-by none
+turns that off. A returned issue is reported on stderr as "already exists: KEY,
+skipped (reason)" (MCP mode: "created": false in the result line). --dry-run prints
+the resolved request as JSON without creating the issue or uploading attachments.
+
 Examples:
   # Interactive mode
   backlog issue create
@@ -68,23 +82,31 @@ Examples:
   backlog issue create --title "Sub-task" --type Task --priority 3 --parent PROJ-1
 
   # Create a child issue and get its numeric ID back for further scripting
-  backlog issue create --title "Sub-task" --type Task --priority 3 --parent PROJ-1 --output json --jq .id`,
+  backlog issue create --title "Sub-task" --type Task --priority 3 --parent PROJ-1 --output json --jq .id
+
+  # Safe to retry: a second run with the same key returns the first issue
+  backlog issue create --title "Nightly report" --type Task --priority 3 --idempotency-key report-1
+
+  # Preview the request without creating anything
+  backlog issue create --title "Bug fix" --type Bug --priority 3 --dry-run`,
 	RunE: runCreate,
 }
 
 var (
-	createTitle       string
-	createBody        string
-	createBodyFile    string
-	createType        string
-	createPriority    string
-	createAssignee    string
-	createDueDate     string
-	createEditor      bool
-	createMilestones  string
-	createCategories  string
-	createParent      string
-	createAttachFiles []string
+	createTitle          string
+	createBody           string
+	createBodyFile       string
+	createType           string
+	createPriority       string
+	createAssignee       string
+	createDueDate        string
+	createEditor         bool
+	createMilestones     string
+	createCategories     string
+	createParent         string
+	createAttachFiles    []string
+	createIdempotencyKey string
+	createDedupeBy       string
 )
 
 type createPromptState struct {
@@ -107,9 +129,16 @@ func init() {
 	createCmd.Flags().StringVar(&createParent, "parent", "", "Parent issue ID or key (e.g. PROJ-123 or 12345) to create this issue as a child (or grandchild) of")
 	createCmd.Flags().StringArrayVar(&createAttachFiles, "attach", nil, "Attach local file(s) by path (can be specified multiple times)")
 	addNoMentionConvertFlag(createCmd)
+	createCmd.Flags().StringVar(&createIdempotencyKey, "idempotency-key", "", "Return the existing issue instead of creating another one when an issue in the project already carries this key (kept as an invisible marker at the end of the description)")
+	createCmd.Flags().StringVar(&createDedupeBy, "dedupe-by", "", "Skip creating when a matching issue exists: title (an open issue with the same title in the project) or none (turn off title checks, including the MCP-mode default)")
+	cmdutil.AddDryRunFlag(createCmd)
 }
 
 func runCreate(c *cobra.Command, args []string) error {
+	idempotencyKey, err := createCheckDedupeFlags(createDedupeBy, c.Flags().Changed("idempotency-key"), createIdempotencyKey)
+	if err != nil {
+		return err
+	}
 	client, cfg, err := cmdutil.GetAPIClient(c)
 	if err != nil {
 		return err
@@ -297,34 +326,152 @@ func runCreate(c *cobra.Command, args []string) error {
 		input.ParentIssueID = parentID
 	}
 
-	// 添付ファイルのアップロード
-	if len(createAttachFiles) > 0 {
-		attachmentIDs, err := cmdutil.UploadFiles(ctx, client, createAttachFiles)
+	profile := cfg.CurrentProfile()
+	return createSubmit(ctx, createDeps{
+		Lookup: createDuplicateLookup(client),
+		Upload: func(ctx context.Context, paths []string) ([]int, error) {
+			return cmdutil.UploadFiles(ctx, client, paths)
+		},
+		Create: client.CreateIssue,
+		Stdout: c.OutOrStdout(),
+		Stderr: c.ErrOrStderr(),
+	}, profile, createRequest{
+		Input:          input,
+		AttachFiles:    createAttachFiles,
+		IdempotencyKey: idempotencyKey,
+		DedupeBy:       createDedupeBy,
+		DryRun:         cmdutil.IsDryRun(c),
+		Now:            time.Now(),
+	})
+}
+
+// createDeps holds the operations and writers used to submit a resolved issue.
+type createDeps struct {
+	Lookup cmdutil.DuplicateLookup
+	Upload func(ctx context.Context, paths []string) ([]int, error)
+	Create func(ctx context.Context, input *api.CreateIssueInput) (*backlog.Issue, error)
+	Stdout io.Writer
+	Stderr io.Writer
+}
+
+// createRequest contains a mention-converted issue and validated dedupe options.
+// IdempotencyKey is trimmed; an empty key means none was given.
+type createRequest struct {
+	Input          *api.CreateIssueInput
+	AttachFiles    []string
+	IdempotencyKey string
+	DedupeBy       string
+	DryRun         bool
+	Now            time.Time
+}
+
+// createCheckDedupeFlags validates dedupe options before configuration or API reads.
+func createCheckDedupeFlags(dedupeBy string, keySet bool, key string) (string, error) {
+	if err := cmdutil.ValidateDedupeBy(dedupeBy); err != nil {
+		return "", err
+	}
+	if !keySet {
+		return "", nil
+	}
+	key = strings.TrimSpace(key)
+	if key == "" {
+		return "", errors.New("--idempotency-key must not be empty")
+	}
+	return key, nil
+}
+
+// createDuplicateLookup binds duplicate-check reads to the live client.
+func createDuplicateLookup(client *api.Client) cmdutil.DuplicateLookup {
+	return cmdutil.DuplicateLookup{
+		ListIssues: client.GetIssues,
+		CurrentUserID: func(ctx context.Context) (int, error) {
+			me, err := client.GetCurrentUser(ctx)
+			if err != nil {
+				return 0, fmt.Errorf("failed to get current user: %w", err)
+			}
+			return me.ID.Value, nil
+		},
+	}
+}
+
+// createSubmit checks for duplicates before performing any uploads or creation.
+func createSubmit(ctx context.Context, deps createDeps, profile *config.ResolvedProfile, req createRequest) error {
+	in := req.Input
+	url := func(key string) string {
+		return fmt.Sprintf("https://%s/view/%s", profile.Space, key)
+	}
+	if req.IdempotencyKey != "" {
+		in.Description = cmdutil.AppendIdempotencyMarker(in.Description, req.IdempotencyKey)
+	}
+	match, err := cmdutil.FindDuplicateIssue(ctx, deps.Lookup, cmdutil.DuplicateQuery{
+		ProjectID:      in.ProjectID,
+		Summary:        in.Summary,
+		IssueTypeID:    in.IssueTypeID,
+		AssigneeID:     in.AssigneeID,
+		ParentIssueID:  in.ParentIssueID,
+		IdempotencyKey: req.IdempotencyKey,
+		DedupeBy:       req.DedupeBy,
+		MCPMode:        cmdutil.IsMCPMode(),
+		Now:            req.Now,
+	})
+	if err != nil {
+		return err
+	}
+	if req.DryRun {
+		preview := cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   "/api/v2/issues",
+			Params: in,
+		}
+		if match != nil {
+			preview.Existing = cmdutil.NewIssueCreated(profile.Space, &match.Issue, false)
+			preview.Notes = append(preview.Notes, fmt.Sprintf("an existing issue matched (%s); the real run would return it without creating", match.Reason))
+		}
+		if len(req.AttachFiles) > 0 {
+			preview.Notes = append(preview.Notes, "attachments not uploaded: "+strings.Join(req.AttachFiles, ", "))
+		}
+		return cmdutil.OutputDryRun(deps.Stdout, preview)
+	}
+	if match != nil {
+		key := match.Issue.IssueKey.Value
+		_, _ = fmt.Fprintf(deps.Stderr, "already exists: %s, skipped (%s)\n", key, match.Reason)
+		return cmdutil.OutputCreate(deps.Stdout, profile, cmdutil.CreateOutput{
+			Full:    &match.Issue,
+			Minimal: cmdutil.NewIssueCreated(profile.Space, &match.Issue, false),
+			Text: func() error {
+				ui.Warning("Issue %s already exists (%s); not created", key, match.Reason)
+				fmt.Printf("URL: %s\n", ui.Cyan(url(key)))
+				return nil
+			},
+		})
+	}
+	if len(req.AttachFiles) > 0 {
+		ids, err := deps.Upload(ctx, req.AttachFiles)
 		if err != nil {
 			return err
 		}
-		input.AttachmentIDs = attachmentIDs
+		in.AttachmentIDs = ids
 	}
-
-	// 作成
-	profile := cfg.CurrentProfile()
-	if profile.Output != "json" {
-		fmt.Println("Creating issue...")
+	if cmdutil.UsesTextOutput(profile) {
+		_, _ = fmt.Fprintln(deps.Stdout, "Creating issue...")
 	}
-	issue, err := client.CreateIssue(ctx, input)
+	issue, err := deps.Create(ctx, in)
 	if err != nil {
 		return fmt.Errorf("failed to create issue: %w", err)
 	}
-
-	switch profile.Output {
-	case "json":
-		return cmdutil.OutputJSONFromProfile(issue, profile.JSONFields, profile.JQ, profile.Template)
-	default:
-		ui.Success("Created issue %s", issue.IssueKey.Value)
-		url := fmt.Sprintf("https://%s/view/%s", profile.Space, issue.IssueKey.Value)
-		fmt.Printf("URL: %s\n", ui.Cyan(url))
-		return nil
+	key := issue.IssueKey.Value
+	if req.IdempotencyKey != "" && !cmdutil.HasIdempotencyMarker(issue.Description.Value, req.IdempotencyKey) {
+		_, _ = fmt.Fprintf(deps.Stderr, "warning: the idempotency marker was not kept in the description of %s; a retry with the same --idempotency-key will not find it\n", key)
 	}
+	return cmdutil.OutputCreate(deps.Stdout, profile, cmdutil.CreateOutput{
+		Full:    issue,
+		Minimal: cmdutil.NewIssueCreated(profile.Space, issue, true),
+		Text: func() error {
+			ui.Success("Created issue %s", key)
+			fmt.Printf("URL: %s\n", ui.Cyan(url(key)))
+			return nil
+		},
+	})
 }
 
 func validateNonInteractiveCreateFlags(state createPromptState, issueTypes []api.IssueType) error {

@@ -2,6 +2,7 @@ package document
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -19,7 +20,8 @@ Examples:
   backlog document create --title "Design Doc" --content "# Design"
   backlog document create --title "Notes" --content-file notes.md
   cat doc.md | backlog document create --title "Doc" --content-file -
-  backlog document create --title "Sub" --parent <parent-id>`,
+  backlog document create --title "Sub" --parent <parent-id>
+  backlog document create --title "Doc" --content "# Doc" --dry-run`,
 	RunE: runCreate,
 }
 
@@ -39,6 +41,7 @@ func init() {
 	createCmd.Flags().StringVar(&createEmoji, "emoji", "", "Emoji for the document title")
 	createCmd.Flags().StringVar(&createParentID, "parent", "", "Parent document ID")
 	createCmd.Flags().BoolVar(&createAddLast, "add-last", false, "Add at the end (default: prepend)")
+	cmdutil.AddDryRunFlag(createCmd)
 }
 
 func runCreate(c *cobra.Command, args []string) error {
@@ -99,19 +102,33 @@ func runCreate(c *cobra.Command, args []string) error {
 		AddLast:   createAddLast,
 	}
 
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(os.Stdout, cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   "/api/v2/documents",
+			Params: input,
+		})
+	}
+
 	doc, err := client.CreateDocument(ctx, input)
 	if err != nil {
 		return fmt.Errorf("failed to create document: %w", err)
 	}
 
 	profile := cfg.CurrentProfile()
-	switch profile.Output {
-	case "json":
-		return cmdutil.OutputJSONFromProfile(doc, profile.JSONFields, profile.JQ, profile.Template)
-	default:
-		fmt.Printf("%s Document created: %s (ID: %s)\n", ui.Green("✓"), doc.Title, doc.ID)
-		url := fmt.Sprintf("https://%s/document/%s", profile.Space, doc.ID)
-		fmt.Printf("URL: %s\n", ui.Cyan(url))
-		return nil
-	}
+	url := fmt.Sprintf("https://%s/document/%s", profile.Space, doc.ID)
+	return cmdutil.OutputCreate(os.Stdout, profile, cmdutil.CreateOutput{
+		Full: doc,
+		Minimal: cmdutil.DocumentCreated{
+			ID:      doc.ID,
+			Title:   doc.Title,
+			URL:     url,
+			Created: true,
+		},
+		Text: func() error {
+			fmt.Printf("%s Document created: %s (ID: %s)\n", ui.Green("✓"), doc.Title, doc.ID)
+			fmt.Printf("URL: %s\n", ui.Cyan(url))
+			return nil
+		},
+	})
 }

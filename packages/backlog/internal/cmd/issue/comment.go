@@ -3,6 +3,7 @@ package issue
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -69,6 +70,7 @@ func init() {
 	commentCmd.Flags().BoolVar(&editLast, "edit-last", false, "Edit your last comment on the issue")
 	commentCmd.Flags().BoolVar(&deleteLast, "delete-last", false, "Delete your last comment on the issue")
 	commentCmd.Flags().StringArrayVar(&commentAttachFiles, "attach", nil, "Attach local file(s) by path (can be specified multiple times)")
+	cmdutil.AddDryRunFlag(commentCmd)
 	commentCmd.MarkFlagsMutuallyExclusive("edit", "edit-last", "delete-last")
 	addNoMentionConvertFlag(commentCmd)
 }
@@ -135,6 +137,18 @@ func runAddComment(c *cobra.Command, issueKey string) error {
 
 	_, projectKey := cmdutil.ResolveIssueKey(issueKey, cmdutil.GetCurrentProject(cfg))
 	message = convertMentions(c, client, projectKey, message)
+
+	if cmdutil.IsDryRun(c) {
+		req := cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   "/api/v2/issues/" + issueKey + "/comments",
+			Params: map[string]any{"content": message},
+		}
+		if len(commentAttachFiles) > 0 {
+			req.Notes = []string{"attachments not uploaded: " + strings.Join(commentAttachFiles, ", ")}
+		}
+		return cmdutil.OutputDryRun(c.OutOrStdout(), req)
+	}
 
 	// 添付ファイルのアップロード
 	attachmentIDs, err := cmdutil.UploadFiles(c.Context(), client, commentAttachFiles)
@@ -237,6 +251,14 @@ func runEditComment(c *cobra.Command, issueKey string) error {
 		return nil
 	}
 
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(c.OutOrStdout(), cmdutil.DryRunRequest{
+			Method: "PATCH",
+			Path:   fmt.Sprintf("/api/v2/issues/%s/comments/%d", issueKey, targetCommentID),
+			Params: map[string]any{"content": message},
+		})
+	}
+
 	// コメントを更新
 	comment, err := client.UpdateComment(ctx, issueKey, targetCommentID, message)
 	if err != nil {
@@ -292,6 +314,14 @@ func runDeleteLastComment(c *cobra.Command, issueKey string) error {
 	comment, err := findMyLastComment(ctx, client, issueKey, currentUser.ID.Value)
 	if err != nil {
 		return err
+	}
+
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(c.OutOrStdout(), cmdutil.DryRunRequest{
+			Method: "DELETE",
+			Path:   fmt.Sprintf("/api/v2/issues/%s/comments/%d", issueKey, comment.ID),
+			Target: map[string]any{"id": comment.ID, "content": comment.Content},
+		})
 	}
 
 	// 確認プロンプト

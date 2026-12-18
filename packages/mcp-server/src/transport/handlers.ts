@@ -241,9 +241,16 @@ const MUTATION_TOOLS = [
         description:
             `Execute a backlog CLI command that modifies data (create, update, delete). For multi-line text content (issue body, comments, wiki content), use the files parameter with --body-file $file[0] instead of inline -b/--body to avoid escaping issues. For read-only commands, use backlog_query. ${CLI_REF_HINT}
 
-Key flags for 'issue create': -p PROJECT, -t/--title TITLE, --body-file $file[0], -T/--type TYPE, --priority NAME, -a/--assignee USER.
+Key flags for 'issue create': -p PROJECT, -t/--title TITLE, --body-file $file[0], --type TYPE, --priority NAME, -a/--assignee USER.
 Flags accept names (case-insensitive, fuzzy): --priority high (=高), --type bug (=バグ), --type task (=タスク).
-Wiki commands require numeric IDs: use 'wiki list' first, then 'wiki view ID'.`,
+Wiki commands require numeric IDs: use 'wiki list' first, then 'wiki view ID'.
+
+Create safely:
+- Before creating, check for a duplicate with backlog_query (e.g. issue list -p PROJ --search "title").
+- Create prints one JSON line, e.g. {"issueKey":"PROJ-1","id":1,"url":"https://SPACE/view/PROJ-1","created":true}. Never re-run a create to recover a lost key: look it up with backlog_query.
+- --dry-run (create commands, issue edit/close/reopen/delete/comment) prints the resolved request without writing; it also runs in backlog_query.
+- issue create --idempotency-key KEY: a retry with the same key returns the existing issue (created:false). Without it, an identical open issue (same title, type, assignee, parent) you created in the last 10 minutes is returned instead of a new one; --dedupe-by none turns that off.
+- --json, -o json, --format or --jq print the full object, which has no created flag.`, 
         inputSchema: {
             type: "object" as const,
             properties: {
@@ -1130,6 +1137,7 @@ You have access to backlog tools which execute the Backlog CLI — a command-lin
 - **User lookup**: Use the \`who\` tool — no args for yourself, with query to search users
 - **Status/Priority are numeric IDs**: Use \`project view PROJ --json=statuses\` and \`priority list --json\` to look up IDs first
 - **Before creating an issue**, resolve: issue type (\`project view PROJ --json=issueTypes\`), priority (\`priority list --json\`), assignee (\`who\` tool)
+- **Create safely**: check for duplicates with \`backlog_query\` first; never re-run a create to recover a lost key (look it up instead); preview with \`--dry-run\` (no write); \`issue create --idempotency-key KEY\` makes a retry return the existing issue with \`"created":false\`
 - **\`issue view\` with comments**: Use \`-c default\` or \`-c all\` (not bare \`--comments\`)
 - **Newlines in text**: Use \`\\n\` inside double quotes (e.g., \`-b "line1\\nline2"\`)
 - For read-only analysis combining multiple API calls, use \`backlog_query_script\`

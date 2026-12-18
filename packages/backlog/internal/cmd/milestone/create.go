@@ -2,6 +2,7 @@ package milestone
 
 import (
 	"fmt"
+	"os"
 
 	"github.com/AlecAivazis/survey/v2"
 	"github.com/spf13/cobra"
@@ -34,6 +35,7 @@ func init() {
 	createCmd.Flags().StringVarP(&createDescription, "description", "d", "", "Description")
 	createCmd.Flags().StringVarP(&createStartDate, "start-date", "s", "", "Start date (YYYY-MM-DD)")
 	createCmd.Flags().StringVarP(&createDueDate, "due-date", "D", "", "Release due date (YYYY-MM-DD)")
+	cmdutil.AddDryRunFlag(createCmd)
 }
 
 func runCreate(c *cobra.Command, args []string) error {
@@ -75,18 +77,31 @@ func runCreate(c *cobra.Command, args []string) error {
 		ReleaseDueDate: createDueDate,
 	}
 
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(os.Stdout, cmdutil.DryRunRequest{
+			Method: "POST",
+			Path:   "/api/v2/projects/" + projectKey + "/versions",
+			Params: input,
+		})
+	}
+
 	version, err := client.CreateVersion(c.Context(), projectKey, input)
 	if err != nil {
 		return fmt.Errorf("failed to create milestone: %w", err)
 	}
 
 	// 出力
-	switch profile.Output {
-	case "json":
-		return cmdutil.OutputJSONFromProfile(version, profile.JSONFields, profile.JQ, profile.Template)
-	default:
-		fmt.Printf("%s Milestone created: %s (ID: %d)\n",
-			ui.Green("✓"), version.Name, version.ID)
-		return nil
-	}
+	return cmdutil.OutputCreate(os.Stdout, profile, cmdutil.CreateOutput{
+		Full: version,
+		Minimal: cmdutil.NamedCreated{
+			ID:      version.ID,
+			Name:    version.Name,
+			Created: true,
+		},
+		Text: func() error {
+			fmt.Printf("%s Milestone created: %s (ID: %d)\n",
+				ui.Green("✓"), version.Name, version.ID)
+			return nil
+		},
+	})
 }

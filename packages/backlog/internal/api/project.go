@@ -97,10 +97,10 @@ type IssueType struct {
 
 // CreateIssueTypeInput は種別作成の入力
 type CreateIssueTypeInput struct {
-	Name                string
-	Color               string
-	TemplateSummary     string
-	TemplateDescription string
+	Name                string `json:"name"`
+	Color               string `json:"color"`
+	TemplateSummary     string `json:"templateSummary,omitempty"`
+	TemplateDescription string `json:"templateDescription,omitempty"`
 }
 
 // UpdateIssueTypeInput は種別更新の入力
@@ -376,10 +376,10 @@ func (c *Client) GetVersions(ctx context.Context, projectIDOrKey string) ([]Vers
 
 // CreateVersionInput はバージョン作成の入力
 type CreateVersionInput struct {
-	Name           string
-	Description    string
-	StartDate      string // YYYY-MM-DD
-	ReleaseDueDate string // YYYY-MM-DD
+	Name           string `json:"name"`
+	Description    string `json:"description,omitempty"`
+	StartDate      string `json:"startDate,omitempty"`      // YYYY-MM-DD
+	ReleaseDueDate string `json:"releaseDueDate,omitempty"` // YYYY-MM-DD
 }
 
 // CreateVersion はバージョンを作成する

@@ -110,12 +110,12 @@ type DocumentListOptions struct {
 
 // CreateDocumentInput はドキュメント作成入力
 type CreateDocumentInput struct {
-	ProjectID int
-	Title     string
-	Content   string
-	Emoji     string
-	ParentID  string
-	AddLast   bool
+	ProjectID int    `json:"projectId"`
+	Title     string `json:"title"`
+	Content   string `json:"content,omitempty"`
+	Emoji     string `json:"emoji,omitempty"`
+	ParentID  string `json:"parentId,omitempty"`
+	AddLast   bool   `json:"addLast,omitempty"`
 }
 
 func convertUser(u backlog.User) User {

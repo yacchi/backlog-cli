@@ -47,6 +47,19 @@ echo "Desc" | backlog issue create -t "Title" -F - --type Bug --priority 3 -a @m
 
 For long bodies use `--body-file`; attach files with `--attach` (repeatable).
 
+**Capture the key; never run create twice.** Each run of `issue create` makes a real issue, so a re-run duplicates it.
+
+- Capture the key in the same call: `--json issueKey --jq .issueKey` prints the raw key (`PROJ-123`). `--jq` alone keeps the text output; always pair it with `--json issueKey` (or `-o json`).
+- Never cut create output with `head` / `tail`: it can drop the key.
+- Key lost? Find the issue with a read, never by re-running create: `backlog issue list -p PROJ -S "Title" --created-since YYYY-MM-DD --json issueKey,summary`.
+- Safe retries: `--idempotency-key <key>` returns the issue that already carries the key (an invisible marker at the end of the description) instead of creating another; `--dedupe-by title` skips creating when an open issue with the same title exists in the project. A skipped create prints `already exists: <KEY>, skipped (<reason>)` on stderr.
+- Preview with `--dry-run`: prints the resolved request as JSON and changes nothing. Available on the create commands and on `issue edit`, `close`, `reopen`, `delete` and `comment`.
+
+```bash
+key=$(backlog issue create -t "Title" -b "Desc" --type Bug --priority 3 -a @me --idempotency-key release-2026-12 --json issueKey --jq .issueKey)
+backlog issue create -t "Title" -b "Desc" --type Bug --priority 3 -a @me --dry-run
+```
+
 ## Other Commands
 
 - **status** — `backlog status` (gh status equivalent: notifications, watched & assigned issues).

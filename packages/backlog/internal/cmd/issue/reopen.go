@@ -31,6 +31,7 @@ var reopenComment string
 func init() {
 	reopenCmd.Flags().StringVarP(&reopenComment, "comment", "c", "", "Add a reopening comment")
 	addNoMentionConvertFlag(reopenCmd)
+	cmdutil.AddDryRunFlag(reopenCmd)
 }
 
 func runReopen(c *cobra.Command, args []string) error {
@@ -82,6 +83,14 @@ func runReopen(c *cobra.Command, args []string) error {
 	if reopenComment != "" {
 		comment := convertMentions(c, client, projectKey, reopenComment)
 		input.Comment = &comment
+	}
+
+	if cmdutil.IsDryRun(c) {
+		return cmdutil.OutputDryRun(c.OutOrStdout(), cmdutil.DryRunRequest{
+			Method: "PATCH",
+			Path:   "/api/v2/issues/" + issueKey,
+			Params: input,
+		})
 	}
 
 	issue, err = client.UpdateIssue(ctx, issueKey, input)

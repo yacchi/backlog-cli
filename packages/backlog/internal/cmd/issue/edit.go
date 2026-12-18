@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"strconv"
+	"strings"
 
 	"github.com/spf13/cobra"
 	"github.com/yacchi/backlog-cli/packages/backlog/internal/api"
@@ -64,6 +65,9 @@ Examples:
 
   # Safe body replacement with conflict detection
   backlog issue edit PROJ-123 --body "New body" --safe
+
+  # Preview the request without changing anything
+  backlog issue edit PROJ-123 --status 完了 --dry-run
 
   # Move PROJ-123 under PROJ-1 (make it a child, or grandchild if PROJ-1 already has a parent)
   backlog issue edit PROJ-123 --parent PROJ-1
@@ -124,6 +128,7 @@ func init() {
 	editCmd.Flags().StringVar(&editParent, "parent", "", "Parent issue ID or key (e.g. PROJ-123 or 12345) to set as this issue's parent")
 	editCmd.Flags().BoolVar(&editRemoveParent, "remove-parent", false, "Remove this issue's parent (cannot be combined with --parent)")
 	addNoMentionConvertFlag(editCmd)
+	cmdutil.AddDryRunFlag(editCmd)
 }
 
 // validateEditParentFlags rejects the mutually exclusive --parent /
@@ -201,6 +206,79 @@ func hasEditNonDescriptionUpdates(statusID, priorityID int) bool {
 		editMilestones != "" || editCategories != "" || editAddCategories != "" ||
 		editRemoveCategories != "" || editRemoveMilestone || len(editAttachFiles) > 0 ||
 		editParent != "" || editRemoveParent
+}
+
+// editDryRunNotes returns the notes for a dry-run of issue edit, in this order.
+func editDryRunNotes(attachFiles []string, milestonesCleared, categoriesCleared bool) []string {
+	var notes []string
+	if len(attachFiles) > 0 {
+		notes = append(notes, "attachments not uploaded: "+strings.Join(attachFiles, ", "))
+	}
+	if milestonesCleared {
+		notes = append(notes, "--remove-milestone: milestoneId is an empty list (omitted from params)")
+	}
+	if categoriesCleared {
+		notes = append(notes, "--remove-category: categoryId is an empty list (omitted from params)")
+	}
+	return notes
+}
+
+// editDryRunPlainRequest builds the request preview for a regular issue edit.
+func editDryRunPlainRequest(key string, input *api.UpdateIssueInput, hasUpdate bool, notes []string) (cmdutil.DryRunRequest, error) {
+	if !hasUpdate {
+		return cmdutil.DryRunRequest{}, fmt.Errorf("no updates specified")
+	}
+	return cmdutil.DryRunRequest{
+		DryRun: true,
+		Method: "PATCH",
+		Path:   "/api/v2/issues/" + key,
+		Params: input,
+		Notes:  notes,
+	}, nil
+}
+
+// editDryRunPatchRequest builds the request preview for a description patch.
+func editDryRunPatchRequest(ctx context.Context,
+	getIssue func(ctx context.Context, issueIDOrKey string) (*backlog.Issue, error),
+	key string, patchFn func(string) (string, error),
+	other *api.UpdateIssueInput, notes []string) (cmdutil.DryRunRequest, error) {
+	issue, err := getIssue(ctx, key)
+	if err != nil {
+		return cmdutil.DryRunRequest{}, fmt.Errorf("failed to update issue: failed to read issue: %w", err)
+	}
+
+	current := issue.Description.Value
+	desc, err := patchFn(current)
+	if err != nil {
+		return cmdutil.DryRunRequest{}, fmt.Errorf("failed to update issue: %w", err)
+	}
+
+	params := &api.UpdateIssueInput{}
+	if other != nil {
+		otherCopy := *other
+		params = &otherCopy
+	}
+	var allNotes []string
+	if desc != current {
+		params.Description = &desc
+	} else {
+		allNotes = append(allNotes, "description unchanged: the patch result equals the current description")
+	}
+	allNotes = append(allNotes, notes...)
+	allNotes = append(allNotes,
+		"the real run writes the description first with conflict detection (re-read and three-way merge)",
+	)
+	if other != nil {
+		allNotes = append(allNotes, "the real run sends the other fields in a second PATCH after the description")
+	}
+
+	return cmdutil.DryRunRequest{
+		DryRun: true,
+		Method: "PATCH",
+		Path:   "/api/v2/issues/" + key,
+		Params: params,
+		Notes:  allNotes,
+	}, nil
 }
 
 func runEdit(c *cobra.Command, args []string) error {
@@ -378,12 +456,26 @@ func runEdit(c *cobra.Command, args []string) error {
 
 	// 添付ファイルのアップロード
 	if len(editAttachFiles) > 0 {
-		attachmentIDs, err := cmdutil.UploadFiles(ctx, client, editAttachFiles)
+		if cmdutil.IsDryRun(c) {
+			hasUpdate = true
+		} else {
+			attachmentIDs, err := cmdutil.UploadFiles(ctx, client, editAttachFiles)
+			if err != nil {
+				return err
+			}
+			input.AttachmentIDs = attachmentIDs
+			hasUpdate = true
+		}
+	}
+
+	if cmdutil.IsDryRun(c) {
+		notes := editDryRunNotes(editAttachFiles, editRemoveMilestone,
+			editRemoveCategories != "" && len(input.CategoryIDs) == 0)
+		req, err := editDryRunPlainRequest(issueKey, input, hasUpdate, notes)
 		if err != nil {
 			return err
 		}
-		input.AttachmentIDs = attachmentIDs
-		hasUpdate = true
+		return cmdutil.OutputDryRun(os.Stdout, req)
 	}
 
 	if !hasUpdate {
@@ -396,6 +488,71 @@ func runEdit(c *cobra.Command, args []string) error {
 	}
 
 	return printIssueEditResult(cfg, issue, false)
+}
+
+func editBuildPatchOtherInput(c *cobra.Command, client *api.Client, projectKey string, statusID, priorityID int, upload bool) (*api.UpdateIssueInput, error) {
+	ctx := c.Context()
+	input := &api.UpdateIssueInput{}
+
+	if editTitle != "" {
+		input.Summary = &editTitle
+	}
+	if statusID > 0 {
+		input.StatusID = &statusID
+	}
+	if priorityID > 0 {
+		input.PriorityID = &priorityID
+	}
+	if editDueDate != "" {
+		input.DueDate = &editDueDate
+	}
+	if editComment != "" {
+		comment := convertMentions(c, client, projectKey, editComment)
+		input.Comment = &comment
+	}
+	if editAssignee != "" {
+		assigneeID, err := cmdutil.ResolveProjectAssigneeID(ctx, client, projectKey, editAssignee)
+		if err != nil {
+			return nil, fmt.Errorf("description patched but failed to resolve assignee: %w", err)
+		}
+		input.AssigneeID = &assigneeID
+	}
+	if editRemoveMilestone {
+		input.MilestoneIDs = []int{}
+	} else if editMilestones != "" {
+		milestoneIDs, err := cmdutil.ResolveMilestoneIDs(ctx, client, projectKey, editMilestones)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve milestones: %w", err)
+		}
+		input.MilestoneIDs = milestoneIDs
+	}
+	if editCategories != "" {
+		categoryIDs, err := cmdutil.ResolveCategoryIDs(ctx, client, projectKey, editCategories)
+		if err != nil {
+			return nil, fmt.Errorf("failed to resolve categories: %w", err)
+		}
+		input.CategoryIDs = categoryIDs
+	}
+	if upload && len(editAttachFiles) > 0 {
+		attachmentIDs, err := cmdutil.UploadFiles(ctx, client, editAttachFiles)
+		if err != nil {
+			return nil, err
+		}
+		input.AttachmentIDs = attachmentIDs
+	}
+	if editRemoveParent {
+		input.RemoveParent = true
+	} else if editParent != "" {
+		parentID, err := resolveParentIssueID(ctx, func(ctx context.Context, value string) ([]int, error) {
+			return cmdutil.ResolveIssueIDs(ctx, client, value)
+		}, editParent)
+		if err != nil {
+			return nil, err
+		}
+		input.ParentIssueID = &parentID
+	}
+
+	return input, nil
 }
 
 func runEditWithPatch(c *cobra.Command, args []string) error {
@@ -455,6 +612,22 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 		return err
 	}
 
+	if cmdutil.IsDryRun(c) {
+		var other *api.UpdateIssueInput
+		if hasEditNonDescriptionUpdates(statusID, priorityID) {
+			other, err = editBuildPatchOtherInput(c, client, projectKey, statusID, priorityID, false)
+			if err != nil {
+				return err
+			}
+		}
+		req, err := editDryRunPatchRequest(ctx, client.GetIssue, resolvedKey, patchFn, other,
+			editDryRunNotes(editAttachFiles, editRemoveMilestone && other != nil, false))
+		if err != nil {
+			return err
+		}
+		return cmdutil.OutputDryRun(os.Stdout, req)
+	}
+
 	issue, merged, err := client.SafeUpdateIssueDescription(ctx, resolvedKey, patchFn)
 	if err != nil {
 		var conflictErr *api.ConflictError
@@ -468,64 +641,9 @@ func runEditWithPatch(c *cobra.Command, args []string) error {
 
 	// Apply non-description updates if any
 	if hasEditNonDescriptionUpdates(statusID, priorityID) {
-		input := &api.UpdateIssueInput{}
-
-		if editTitle != "" {
-			input.Summary = &editTitle
-		}
-		if statusID > 0 {
-			input.StatusID = &statusID
-		}
-		if priorityID > 0 {
-			input.PriorityID = &priorityID
-		}
-		if editDueDate != "" {
-			input.DueDate = &editDueDate
-		}
-		if editComment != "" {
-			comment := convertMentions(c, client, projectKey, editComment)
-			input.Comment = &comment
-		}
-		if editAssignee != "" {
-			assigneeID, err := cmdutil.ResolveProjectAssigneeID(ctx, client, projectKey, editAssignee)
-			if err != nil {
-				return fmt.Errorf("description patched but failed to resolve assignee: %w", err)
-			}
-			input.AssigneeID = &assigneeID
-		}
-		if editRemoveMilestone {
-			input.MilestoneIDs = []int{}
-		} else if editMilestones != "" {
-			milestoneIDs, err := cmdutil.ResolveMilestoneIDs(ctx, client, projectKey, editMilestones)
-			if err != nil {
-				return fmt.Errorf("failed to resolve milestones: %w", err)
-			}
-			input.MilestoneIDs = milestoneIDs
-		}
-		if editCategories != "" {
-			categoryIDs, err := cmdutil.ResolveCategoryIDs(ctx, client, projectKey, editCategories)
-			if err != nil {
-				return fmt.Errorf("failed to resolve categories: %w", err)
-			}
-			input.CategoryIDs = categoryIDs
-		}
-		if len(editAttachFiles) > 0 {
-			attachmentIDs, err := cmdutil.UploadFiles(ctx, client, editAttachFiles)
-			if err != nil {
-				return err
-			}
-			input.AttachmentIDs = attachmentIDs
-		}
-		if editRemoveParent {
-			input.RemoveParent = true
-		} else if editParent != "" {
-			parentID, err := resolveParentIssueID(ctx, func(ctx context.Context, value string) ([]int, error) {
-				return cmdutil.ResolveIssueIDs(ctx, client, value)
-			}, editParent)
-			if err != nil {
-				return err
-			}
-			input.ParentIssueID = &parentID
+		input, err := editBuildPatchOtherInput(c, client, projectKey, statusID, priorityID, true)
+		if err != nil {
+			return err
 		}
 
 		issue, err = client.UpdateIssue(ctx, resolvedKey, input)
