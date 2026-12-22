@@ -96,7 +96,7 @@ type IssueListOptions struct {
 	AssigneeIDs    []int
 	CreatedUserIDs []int
 	ResolutionIDs  []int
-	ParentChild    int // 0: all, 1: exclude child, 2: child only, 3: not parent or child, 4: parent only
+	ParentChild    int // API の parentChild 値（0-10）。意味は cmdutil.ParseParentChild を参照
 	Attachment     *bool
 	SharedFile     *bool
 	Sort           string

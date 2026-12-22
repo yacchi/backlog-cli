@@ -155,7 +155,7 @@ func init() {
 	listCmd.Flags().StringVar(&listResolution, "resolution", "", "Filter by resolution IDs or names (comma-separated)")
 	listCmd.Flags().StringVar(&listVersion, "version", "", "Filter by affected version IDs or names (comma-separated)")
 	listCmd.Flags().StringVar(&listParent, "parent", "", "Filter by parent issue IDs or keys (comma-separated)")
-	listCmd.Flags().StringVar(&listParentChild, "parent-child", "", "Filter by parent-child relation: all, exclude-child, child, parent, none (or 0-4)")
+	listCmd.Flags().StringVar(&listParentChild, "parent-child", "", "Filter by parent-child relation: all, exclude-child, child (2nd or 3rd level), none, parent (has children), grandchild (3rd level), second-level, top, not-grandchild, leaf (or 0-10)")
 	listCmd.Flags().StringVar(&listID, "id", "", "Filter by issue IDs or keys (comma-separated)")
 	listCmd.Flags().BoolVar(&listHasAttachment, "has-attachment", false, "Show only issues with attachments")
 	listCmd.Flags().BoolVar(&listHasSharedFile, "has-shared-file", false, "Show only issues with shared files")

@@ -431,34 +431,44 @@ func ResolveIssueIDs(ctx context.Context, client *api.Client, input string) ([]i
 	return ids, nil
 }
 
+// parentChildNames maps --parent-child names to the Backlog API parentChild
+// values. 9 is only accepted as a number because its published label does not
+// say which levels it covers.
+var parentChildNames = map[string]int{
+	"all":            0,
+	"exclude-child":  1,
+	"not-child":      1,
+	"child":          2,
+	"none":           3,
+	"neither":        3,
+	"parent":         4,
+	"has-child":      4,
+	"grandchild":     5,
+	"second-level":   6,
+	"top":            7,
+	"not-grandchild": 8,
+	"leaf":           10,
+}
+
 // ParseParentChild parses a parent-child filter value into the Backlog API
-// parentChild parameter (0: all, 1: exclude child, 2: child only,
-// 3: neither parent nor child, 4: parent only).
+// parentChild parameter (0: all, 1: exclude child, 2: 2nd or 3rd level,
+// 3: neither parent nor child, 4: has children, 5: 3rd level, 6: 2nd level,
+// 7: top level, 8: not 3rd level, 9: not top level (3 levels), 10: lowest level).
 func ParseParentChild(input string) (int, error) {
 	value := strings.TrimSpace(input)
 	if value == "" {
 		return 0, nil
 	}
 	if n, err := strconv.Atoi(value); err == nil {
-		if n < 0 || n > 4 {
-			return 0, fmt.Errorf("invalid parent-child value: %d (must be 0-4)", n)
+		if n < 0 || n > 10 {
+			return 0, fmt.Errorf("invalid parent-child value: %d (must be 0-10)", n)
 		}
 		return n, nil
 	}
-	switch strings.ToLower(value) {
-	case "all":
-		return 0, nil
-	case "exclude-child", "not-child":
-		return 1, nil
-	case "child":
-		return 2, nil
-	case "none", "neither":
-		return 3, nil
-	case "parent":
-		return 4, nil
-	default:
-		return 0, fmt.Errorf("invalid parent-child value: %q (must be all, exclude-child, child, parent, none, or 0-4)", value)
+	if n, ok := parentChildNames[strings.ToLower(value)]; ok {
+		return n, nil
 	}
+	return 0, fmt.Errorf("invalid parent-child value: %q (must be all, exclude-child, child, none, parent, grandchild, second-level, top, not-grandchild, leaf, or 0-10)", value)
 }
 
 // ResolveUserID resolves a space-level user using @me, numeric ID, userId, or
